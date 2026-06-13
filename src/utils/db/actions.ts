@@ -28,10 +28,12 @@ export async function createReport(
   wasteType: string,
   amount: string,
   imageUrl?: string,
-  type?: string,
   verificationResult?: any
 ) {
   try {
+    const year = new Date().getFullYear();
+    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    const complaintId = `CIV-${year}-${randomNum}`;
     const [report] = await db
       .insert(Reports)
       .values({
@@ -42,6 +44,8 @@ export async function createReport(
         imageUrl,
         verificationResult,
         status: "pending",
+        complaintId,
+        complaintStatus: "filed",
       })
       .returning()
       .execute();
@@ -475,5 +479,47 @@ export async function getUserBalance(userId: number): Promise<number> {
     return transaction.type.startsWith('earned') ? acc + transaction.amount : acc - transaction.amount
   }, 0);
   return Math.max(balance, 0); // Ensure balance is never negative
+}
+
+export async function getReportByComplaintId(complaintId: string) {
+  try {
+    const [report] = await db
+      .select()
+      .from(Reports)
+      .where(eq(Reports.complaintId, complaintId))
+      .execute();
+    return report;
+  } catch (error) {
+    console.error("Error fetching report by complaint ID:", error);
+    return null;
+  }
+}
+
+export async function updateComplaintStatus(reportId: number, complaintStatus: string) {
+  try {
+    const [updatedReport] = await db
+      .update(Reports)
+      .set({ 
+        complaintStatus,
+        ...(complaintStatus === 'resolved' ? { status: 'completed' } : {}),
+        ...(complaintStatus === 'in_progress' ? { status: 'verified' } : {})
+      })
+      .where(eq(Reports.id, reportId))
+      .returning()
+      .execute();
+    return updatedReport;
+  } catch (error) {
+    console.error("Error updating complaint status:", error);
+    return null;
+  }
+}
+
+export async function getAllReports() {
+  try {
+    return await db.select().from(Reports).execute();
+  } catch (error) {
+    console.error("Error fetching all reports:", error);
+    return [];
+  }
 }
 

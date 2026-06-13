@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { getAllRewards, getUserByEmail } from '@/utils/db/actions'
 import { Loader, Award, User, Trophy, Crown, Heart, Globe, Target } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import { getHighestBadge } from '@/utils/badges'
 
 type Reward = {
   id: number
@@ -123,7 +124,21 @@ export default function LeaderboardPage() {
                           {reward.userName?.charAt(0) || 'U'}
                         </div>
                         <div>
-                          <div className="font-bold text-gray-800 text-base">{reward.userName || 'Anonymous'}</div>
+                          <div className="font-bold text-gray-800 text-base flex items-center gap-1.5">
+                            {reward.userName || 'Anonymous'}
+                            {(() => {
+                              const badge = getHighestBadge(Math.floor(reward.points / 10), reward.points);
+                              return badge ? (
+                                <span 
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${badge.color}`}
+                                  title={badge.name}
+                                >
+                                  <span className="mr-1">{badge.icon}</span>
+                                  {badge.name.split(' ')[0]}
+                                </span>
+                              ) : null;
+                            })()}
+                          </div>
                           <div className="text-xs font-medium text-gray-500">Level {reward.level}</div>
                         </div>
                       </div>

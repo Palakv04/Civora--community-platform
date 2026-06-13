@@ -141,17 +141,19 @@ export default function SOSPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="bg-gradient-to-br from-red-500 to-orange-600 p-3 rounded-2xl shadow-lg animate-pulse">
-            <AlertTriangle className="h-7 w-7 text-white" />
+      <div className="mb-10 bg-gradient-to-br from-red-50 to-orange-50 rounded-[2.5rem] p-8 sm:p-10 border border-red-100/60 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-48 h-48 bg-red-200/20 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-0 w-36 h-36 bg-orange-200/20 rounded-full blur-3xl"></div>
+        <div className="relative z-10 flex items-center gap-4 mb-4">
+          <div className="bg-gradient-to-br from-red-500 to-orange-600 p-4 rounded-2xl shadow-lg shadow-red-500/30 animate-pulse">
+            <AlertTriangle className="h-8 w-8 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-gray-800">Community SOS</h1>
-            <p className="text-gray-500 text-sm">One-click emergency reporting</p>
+            <h1 className="text-4xl font-black text-gray-900">Community SOS</h1>
+            <p className="text-gray-500 font-medium">One-click emergency reporting</p>
           </div>
         </div>
-        <p className="text-gray-600 mt-3 max-w-2xl text-lg">
+        <p className="text-gray-600 max-w-2xl text-lg font-medium relative z-10">
           Spotted a <strong>dangerous situation</strong>? Report it instantly. Nearby users and authorities get notified in real-time.
         </p>
       </div>
@@ -160,27 +162,27 @@ export default function SOSPage() {
         {/* Left: SOS Form */}
         <div className="lg:col-span-2 space-y-6">
           {/* Category Selection */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+          <div className="bg-white rounded-[2rem] p-7 shadow-[0_4px_20px_rgb(0,0,0,0.04)] border border-gray-100">
+            <h2 className="text-xl font-black text-gray-800 mb-5 flex items-center gap-2">
               <Shield className="h-5 w-5 text-red-500" />
               What did you spot?
             </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {sosCategories.map((cat) => (
                 <button
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 hover:shadow-md ${
+                  className={`p-5 rounded-2xl border-2 text-left transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group ${
                     selectedCategory === cat.id
-                      ? `${cat.borderColor} ${cat.bgColor} shadow-md scale-[1.02]`
+                      ? `${cat.borderColor} ${cat.bgColor} shadow-lg scale-[1.02] ring-2 ring-offset-2 ${cat.borderColor.replace('border', 'ring')}`
                       : 'border-gray-100 bg-white hover:border-gray-200'
                   }`}
                 >
-                  <cat.icon className={`h-8 w-8 ${cat.color} mb-2`} />
+                  <cat.icon className={`h-9 w-9 ${cat.color} mb-3 group-hover:scale-110 transition-transform`} />
                   <p className="font-bold text-sm text-gray-800">{cat.label}</p>
                   <p className="text-xs text-gray-500 mt-1">{cat.description}</p>
                   {cat.emergency && (
-                    <span className="inline-block mt-2 px-2 py-0.5 bg-red-100 text-red-600 rounded text-[10px] font-bold uppercase">Emergency</span>
+                    <span className="inline-block mt-2 px-2.5 py-1 bg-red-100 text-red-600 rounded-lg text-[10px] font-bold uppercase tracking-wide">🚨 Emergency</span>
                   )}
                 </button>
               ))}
@@ -223,24 +225,27 @@ export default function SOSPage() {
           </div>
 
           {/* SOS Button */}
-          <Button
-            onClick={handleSOSSubmit}
-            disabled={isSubmitting || !selectedCategory || !location}
-            className="w-full py-8 text-xl font-bold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-2xl shadow-xl transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader className="animate-spin mr-3 h-6 w-6" />
-                Sending SOS Alert...
-              </>
-            ) : (
-              <>
-                <AlertTriangle className="mr-3 h-6 w-6" />
-                🚨 SEND SOS ALERT
-              </>
-            )}
-          </Button>
-          <p className="text-center text-sm text-gray-500">
+          <div className="relative">
+            <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-orange-600 rounded-3xl blur-xl opacity-40 animate-pulse"></div>
+            <Button
+              onClick={handleSOSSubmit}
+              disabled={isSubmitting || !selectedCategory || !location}
+              className="relative w-full py-10 text-2xl font-black bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-3xl shadow-2xl shadow-red-500/30 transition-all hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 tracking-wide"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader className="animate-spin mr-3 h-7 w-7" />
+                  Sending SOS Alert...
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="mr-3 h-7 w-7" />
+                  🚨 SEND SOS ALERT
+                </>
+              )}
+            </Button>
+          </div>
+          <p className="text-center text-sm text-gray-500 font-medium">
             Alert will be sent to nearby users and municipal authorities
           </p>
         </div>
@@ -281,21 +286,22 @@ export default function SOSPage() {
           </div>
 
           {/* Emergency Numbers */}
-          <div className="bg-gradient-to-br from-red-600 to-red-700 rounded-2xl p-6 text-white shadow-lg">
-            <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+          <div className="bg-gradient-to-br from-red-600 to-red-800 rounded-[2rem] p-7 text-white shadow-xl shadow-red-500/20 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+            <h3 className="font-black text-lg mb-5 flex items-center gap-2 relative z-10">
               <Phone className="h-5 w-5" /> Emergency Numbers
             </h3>
-            <div className="space-y-3">
+            <div className="space-y-2.5 relative z-10">
               {[
-                { label: 'Police', number: '100' },
-                { label: 'Fire', number: '101' },
-                { label: 'Ambulance', number: '108' },
-                { label: 'Municipal Corp.', number: '1800-180-5150' },
-                { label: 'Women Helpline', number: '1091' },
+                { label: 'Police', number: '100', icon: '🚔' },
+                { label: 'Fire', number: '101', icon: '🚒' },
+                { label: 'Ambulance', number: '108', icon: '🚑' },
+                { label: 'Municipal Corp.', number: '1800-180-5150', icon: '🏛️' },
+                { label: 'Women Helpline', number: '1091', icon: '🛡️' },
               ].map((item, i) => (
-                <div key={i} className="flex justify-between items-center bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2">
-                  <span className="text-sm font-medium">{item.label}</span>
-                  <a href={`tel:${item.number}`} className="font-bold text-sm hover:underline flex items-center gap-1">
+                <div key={i} className="flex justify-between items-center bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 hover:bg-white/20 transition-all cursor-pointer group">
+                  <span className="text-sm font-bold flex items-center gap-2"><span className="group-hover:scale-110 transition-transform inline-block">{item.icon}</span> {item.label}</span>
+                  <a href={`tel:${item.number}`} className="font-black text-sm hover:underline flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-lg">
                     <Phone className="h-3 w-3" /> {item.number}
                   </a>
                 </div>

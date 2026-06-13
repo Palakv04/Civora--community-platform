@@ -89,8 +89,25 @@ export default function FloatingWasteChatbot() {
     setError('')
 
     try {
-      const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY
-      if (!API_KEY) throw new Error('API key missing')
+      const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY
+      const isMock = !API_KEY || API_KEY === 'YOUR_GEMINI_API_KEY_HERE' || API_KEY.startsWith('YOUR_')
+
+      if (isMock) {
+        setTimeout(() => {
+          let aiText = "Thank you for asking! I'm here to help you learn about waste management. Try asking about plastic, wet waste, e-waste, composting, or government schemes.";
+          aiText = generateWasteReply(messageText, aiText);
+          const assistantMessage: Message = { role: 'assistant', content: aiText + " (Demo Mode)" }
+          setMessages(prev => [...prev, assistantMessage])
+          
+          const utterance = new SpeechSynthesisUtterance(aiText)
+          utterance.lang = isHindi(messageText) ? 'hi-IN' : 'en-US'
+          speechSynthesis.speak(utterance)
+          
+          setIsLoading(false)
+          setIsTyping(false)
+        }, 1000);
+        return;
+      }
 
       const genAI = new GoogleGenerativeAI(API_KEY)
       const model = genAI.getGenerativeModel({ model: "gemini-pro" })
@@ -109,11 +126,16 @@ export default function FloatingWasteChatbot() {
       utterance.lang = isHindi(messageText) ? 'hi-IN' : 'en-US'
       speechSynthesis.speak(utterance)
     } catch (err) {
-      console.error(err)
-      setError(err instanceof Error ? err.message : 'Unknown error')
+      console.error('Chatbot API error, falling back to local handler:', err)
+      let aiText = "Thank you for asking! I'm here to help you learn about waste management. Try asking about plastic, wet waste, e-waste, composting, or government schemes.";
+      aiText = generateWasteReply(messageText, aiText);
+      const assistantMessage: Message = { role: 'assistant', content: aiText + " (Fallback Mode)" }
+      setMessages(prev => [...prev, assistantMessage])
     } finally {
-      setIsLoading(false)
-      setIsTyping(false)
+      if (!isMock) {
+        setIsLoading(false)
+        setIsTyping(false)
+      }
     }
   }
 

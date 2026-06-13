@@ -2,7 +2,16 @@
 import { useState, useEffect } from 'react'
 import { Coins, ArrowUpRight, ArrowDownRight, Gift, AlertCircle, Loader } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { getUserByEmail, getRewardTransactions, getAvailableRewards, redeemReward, createTransaction, getReportsByUserId } from '@/utils/db/actions'
+import { 
+  getUserByEmail, 
+  getRewardTransactions, 
+  getAvailableRewards, 
+  redeemReward, 
+  createTransaction, 
+  getReportsByUserId,
+  getCollectedWastesByCollector
+} from '@/utils/db/actions'
+import { getHighestBadge } from '@/utils/badges'
 import { toast } from 'react-hot-toast'
 
 type Transaction = {
@@ -28,6 +37,11 @@ export default function RewardsPage() {
   const [rewards, setRewards] = useState<Reward[]>([])
   const [loading, setLoading] = useState(true)
   const [impact, setImpact] = useState({ trees: 0, water: 0, energy: 0, co2: 0 })
+  
+  // Badges & Challenges state
+  const [reportsCount, setReportsCount] = useState(0)
+  const [totalWasteWeight, setTotalWasteWeight] = useState(0)
+  const [collectionsCount, setCollectionsCount] = useState(0)
 
   useEffect(() => {
     const fetchUserDataAndRewards = async () => {
@@ -49,10 +63,13 @@ export default function RewardsPage() {
             
             // Calculate Environmental Impact
             const userReports = await getReportsByUserId(fetchedUser.id);
-            let trees = 0, water = 0, energy = 0, co2 = 0;
+            setReportsCount(userReports.length);
+            
+            let trees = 0, water = 0, energy = 0, co2 = 0, totalWeight = 0;
             userReports.forEach(report => {
               const amountMatch = report.amount.match(/(\d+(\.\d+)?)/);
               const qty = amountMatch ? parseFloat(amountMatch[0]) : 1;
+              totalWeight += qty;
               const type = report.wasteType.toLowerCase();
               
               if (type.includes('paper') || type.includes('cardboard')) {
@@ -77,6 +94,11 @@ export default function RewardsPage() {
               energy: Math.round(energy * 10) / 10,
               co2: Math.round(co2 * 10) / 10
             });
+            setTotalWasteWeight(totalWeight);
+
+            // Fetch collections count
+            const collections = await getCollectedWastesByCollector(fetchedUser.id);
+            setCollectionsCount(collections.length);
           } else {
             toast.error('User not found. Please log in again.')
           }
@@ -178,20 +200,142 @@ export default function RewardsPage() {
     </div>
   }
 
+  const highestBadge = getHighestBadge(reportsCount, balance);
+
   return (
     <div className="p-8 max-w-4xl mx-auto">
       <h1 className="text-3xl font-semibold mb-6 text-gray-800">Rewards</h1>
       
-      <div className="bg-white p-6 rounded-xl shadow-lg flex flex-col justify-between h-full border-l-4 border-green-500 mb-8">
-        <h2 className="text-xl font-semibold mb-4 text-gray-800">Reward Balance</h2>
-        <div className="flex items-center justify-between mt-auto">
-          <div className="flex items-center">
+      {/* Top Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        {/* Reward Balance Card */}
+        <div className="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between border-l-4 border-green-500">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-800">Reward Balance</h2>
+            <p className="text-xs text-gray-400 mt-1">Redeem your hard-earned points for eco-rewards.</p>
+          </div>
+          <div className="flex items-center mt-6">
             <Coins className="w-10 h-10 mr-3 text-green-500" />
             <div>
               <span className="text-4xl font-bold text-green-500">{balance}</span>
-              <p className="text-sm text-gray-500">Available Points</p>
+              <p className="text-xs text-gray-500">Available Points</p>
             </div>
           </div>
+        </div>
+
+        {/* Reputation Badge Card */}
+        <div className="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between border-l-4 border-emerald-500">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-800">Reputation Badge</h2>
+            <p className="text-xs text-gray-400 mt-1">Your current tier based on reports and points.</p>
+          </div>
+          <div className="flex items-center mt-5 gap-3">
+            {highestBadge ? (
+              <>
+                <span className="text-4xl">{highestBadge.icon}</span>
+                <div>
+                  <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold ${highestBadge.color.replace('bg-amber-500/10', 'bg-amber-50').replace('bg-slate-400/10', 'bg-slate-100').replace('bg-yellow-400/10', 'bg-yellow-50').replace('bg-purple-400/10', 'bg-purple-50').replace('bg-emerald-400/10', 'bg-emerald-50')}`}>
+                    {highestBadge.name}
+                  </span>
+                  <p className="text-[11px] text-gray-500 mt-1">{highestBadge.description}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="text-4xl">🌱</span>
+                <div>
+                  <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600">
+                    Eco Novice
+                  </span>
+                  <p className="text-[11px] text-gray-500 mt-1">File 1 report to unlock your first badge.</p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Community / Monthly Challenges Section */}
+      <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 mb-8 space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-800">Active Monthly Challenges 🏅</h2>
+          <p className="text-xs text-gray-500 mt-1">Complete these challenges to earn extra reputation and support the community.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          {/* Challenge 1 */}
+          <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-2xl">📦</span>
+              <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 text-sm">Clean 50 kg Waste</h3>
+              <p className="text-[11px] text-gray-400 mt-1">Report or collect at least 50 kg of waste this month.</p>
+            </div>
+            <div className="space-y-1">
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>Progress</span>
+                <span>{Math.min(Math.round(totalWasteWeight), 50)} / 50 kg</span>
+              </div>
+              <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                <div 
+                  className="bg-green-500 h-full rounded-full transition-all duration-350"
+                  style={{ width: `${Math.min((totalWasteWeight / 50) * 100, 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Challenge 2 */}
+          <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-2xl">📢</span>
+              <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 text-sm">Report 15 Issues</h3>
+              <p className="text-[11px] text-gray-400 mt-1">Submit 15 AI-verified waste reports to the system.</p>
+            </div>
+            <div className="space-y-1">
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>Progress</span>
+                <span>{Math.min(reportsCount, 15)} / 15 reports</span>
+              </div>
+              <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                <div 
+                  className="bg-emerald-500 h-full rounded-full transition-all duration-350"
+                  style={{ width: `${Math.min((reportsCount / 15) * 100, 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Challenge 3 */}
+          <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-2xl">🚚</span>
+              <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 text-sm">Collect Waste 5 Times</h3>
+              <p className="text-[11px] text-gray-400 mt-1">Claim and verify 5 collections as an agent.</p>
+            </div>
+            <div className="space-y-1">
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>Progress</span>
+                <span>{Math.min(collectionsCount, 5)} / 5 pickups</span>
+              </div>
+              <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                <div 
+                  className="bg-blue-500 h-full rounded-full transition-all duration-350"
+                  style={{ width: `${Math.min((collectionsCount / 5) * 100, 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
 

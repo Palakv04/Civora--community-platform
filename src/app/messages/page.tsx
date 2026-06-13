@@ -36,8 +36,25 @@ export default function MessagesPage() {
     setInput('')
 
     try {
-      const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY
-      if (!API_KEY) throw new Error('API key is missing')
+      const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY
+      const isMock = !API_KEY || API_KEY === 'YOUR_GEMINI_API_KEY_HERE' || API_KEY.startsWith('YOUR_')
+
+      if (isMock) {
+        setTimeout(() => {
+          const mockReplies = [
+            "Proper waste segregation is key! Dispose plastics in dry waste bins and food scrap in compost bins.",
+            "Composting organic waste at home is a great way to enrich soil and save the planet.",
+            "E-waste contains harmful chemicals and should only be deposited at authorized recycling collection centers.",
+            "Civora is here to help you coordinate local civic action and improve the community.",
+            "Did you know? Upcycling items like glass jars and plastic tubs saves energy and landfill space."
+          ];
+          const responseText = mockReplies[Math.floor(Math.random() * mockReplies.length)];
+          const assistantMessage: Message = { role: 'assistant', content: responseText + " (Demo Mode)" }
+          setMessages(prev => [...prev, assistantMessage])
+          setIsLoading(false)
+        }, 1000);
+        return;
+      }
 
       const genAI = new GoogleGenerativeAI(API_KEY)
       const model = genAI.getGenerativeModel({ model: "gemini-pro" })
@@ -50,10 +67,19 @@ export default function MessagesPage() {
       const assistantMessage: Message = { role: 'assistant', content: responseText }
       setMessages(prev => [...prev, assistantMessage])
     } catch (err) {
-      console.error('Error:', err)
-      setError(err instanceof Error ? err.message : 'An unknown error occurred')
+      console.error('Error with API, falling back to mock reply:', err)
+      const mockReplies = [
+        "Proper waste segregation is key! Dispose plastics in dry waste bins and food scrap in compost bins.",
+        "Composting organic waste at home is a great way to enrich soil and save the planet.",
+        "E-waste contains harmful chemicals and should only be deposited at authorized recycling collection centers."
+      ];
+      const responseText = mockReplies[Math.floor(Math.random() * mockReplies.length)];
+      const assistantMessage: Message = { role: 'assistant', content: responseText + " (Fallback Mode)" }
+      setMessages(prev => [...prev, assistantMessage])
     } finally {
-      setIsLoading(false)
+      if (!isMock) {
+        setIsLoading(false)
+      }
     }
   }
 
