@@ -233,23 +233,23 @@ Return ONLY valid JSON (no markdown):
 
   const getRiskColor = (level: string) => {
     switch (level) {
-      case 'Critical': return { bg: 'bg-red-500', text: 'text-red-700', light: 'bg-red-50', border: 'border-red-200', ring: 'ring-red-500' }
-      case 'High': return { bg: 'bg-orange-500', text: 'text-orange-700', light: 'bg-orange-50', border: 'border-orange-200', ring: 'ring-orange-500' }
-      case 'Medium': return { bg: 'bg-yellow-500', text: 'text-yellow-700', light: 'bg-yellow-50', border: 'border-yellow-200', ring: 'ring-yellow-500' }
-      default: return { bg: 'bg-green-500', text: 'text-green-700', light: 'bg-green-50', border: 'border-green-200', ring: 'ring-green-500' }
+      case 'Critical': return { bg: 'bg-red-500', text: 'text-red-400', light: 'bg-red-500/10', border: 'border-red-500/30', ring: 'ring-red-500' }
+      case 'High': return { bg: 'bg-orange-500', text: 'text-orange-400', light: 'bg-orange-500/10', border: 'border-orange-500/30', ring: 'ring-orange-500' }
+      case 'Medium': return { bg: 'bg-yellow-500', text: 'text-yellow-400', light: 'bg-yellow-500/10', border: 'border-yellow-500/30', ring: 'ring-yellow-500' }
+      default: return { bg: 'bg-green-500', text: 'text-green-400', light: 'bg-green-500/10', border: 'border-green-500/30', ring: 'ring-green-500' }
     }
   }
 
   const PredictionCard = ({ prediction }: { prediction: PredictionResult }) => {
     const colors = getRiskColor(prediction.riskLevel)
     return (
-      <div className={`bg-white rounded-2xl shadow-lg overflow-hidden border ${colors.border} hover:shadow-xl transition-all duration-300 hover:-translate-y-1`}>
+      <div className={`bg-slate-900/70 border rounded-2xl shadow-2xl overflow-hidden ${colors.border} hover:shadow-xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-md text-slate-100`}>
         <div className={`${colors.light} p-5 border-b ${colors.border}`}>
-          <div className="flex justify-between items-start">
+          <div className="flex justify-between items-start gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1.5">
                 <MapPin className={`h-5 w-5 ${colors.text}`} />
-                <h3 className="font-bold text-lg text-gray-800">{prediction.area}</h3>
+                <h3 className="font-bold text-lg text-slate-200">{prediction.area}</h3>
               </div>
               <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${colors.bg} text-white`}>
                 <AlertTriangle className="h-3 w-3 mr-1" />
@@ -258,7 +258,7 @@ Return ONLY valid JSON (no markdown):
             </div>
             <div className="text-right">
               <div className={`text-4xl font-black ${colors.text}`}>{prediction.riskPercentage}%</div>
-              <p className="text-xs text-gray-500 font-medium">Risk Score</p>
+              <p className="text-xs text-slate-400 font-medium">Risk Score</p>
             </div>
           </div>
         </div>
@@ -266,11 +266,11 @@ Return ONLY valid JSON (no markdown):
         <div className="p-5 space-y-4">
           {/* Risk Bar */}
           <div>
-            <div className="flex justify-between text-xs text-gray-500 mb-1">
+            <div className="flex justify-between text-xs text-slate-450 mb-1">
               <span>Risk Level</span>
               <span>{prediction.riskPercentage}%</span>
             </div>
-            <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+            <div className="w-full bg-slate-950 border border-slate-850 h-3 rounded-full overflow-hidden">
               <div
                 className={`h-3 rounded-full ${colors.bg} transition-all duration-1000 ease-out`}
                 style={{ width: `${prediction.riskPercentage}%` }}
@@ -279,21 +279,21 @@ Return ONLY valid JSON (no markdown):
           </div>
 
           {/* Timeline */}
-          <div className="flex items-center gap-2 bg-gray-50 rounded-xl p-3">
-            <Clock className="h-5 w-5 text-gray-400" />
+          <div className="flex items-center gap-2 bg-slate-950 border border-slate-850/80 rounded-xl p-3">
+            <Clock className="h-5 w-5 text-indigo-400" />
             <div>
-              <p className="text-sm font-semibold text-gray-800">Predicted in {prediction.predictedDays} days</p>
-              <p className="text-xs text-gray-500">Action needed before accumulation</p>
+              <p className="text-sm font-semibold text-slate-350">Predicted in {prediction.predictedDays} days</p>
+              <p className="text-xs text-slate-400">Action needed before accumulation</p>
             </div>
           </div>
 
           {/* Factors */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Contributing Factors</p>
+            <p className="text-xs font-semibold text-slate-450 uppercase tracking-wider mb-2">Contributing Factors</p>
             <div className="space-y-1">
               {prediction.factors.map((factor, i) => (
-                <div key={i} className="flex items-start gap-2 text-sm text-gray-600">
-                  <ChevronRight className="h-4 w-4 text-gray-400 shrink-0 mt-0.5" />
+                <div key={i} className="flex items-start gap-2 text-sm text-slate-350">
+                  <ChevronRight className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
                   <span>{factor}</span>
                 </div>
               ))}
@@ -303,7 +303,7 @@ Return ONLY valid JSON (no markdown):
           {/* Waste Types */}
           <div className="flex flex-wrap gap-2">
             {prediction.wasteTypes.map((type, i) => (
-              <span key={i} className="px-2 py-1 bg-gray-100 text-gray-600 rounded-lg text-xs font-medium">
+              <span key={i} className="px-2.5 py-1 bg-slate-950 border border-slate-850 text-slate-400 rounded-lg text-xs font-semibold">
                 {type}
               </span>
             ))}
@@ -311,7 +311,7 @@ Return ONLY valid JSON (no markdown):
 
           {/* Recommendation */}
           <div className={`${colors.light} rounded-xl p-4 border ${colors.border}`}>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">🎯 AI Recommendation</p>
+            <p className="text-xs font-semibold text-slate-450 uppercase tracking-wider mb-1">🎯 AI Recommendation</p>
             <p className={`text-sm font-medium ${colors.text}`}>{prediction.recommendation}</p>
           </div>
         </div>
@@ -320,7 +320,7 @@ Return ONLY valid JSON (no markdown):
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto text-slate-100">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -328,46 +328,46 @@ Return ONLY valid JSON (no markdown):
             <Brain className="h-7 w-7 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-gray-800">AI Prediction Engine</h1>
-            <p className="text-gray-500 text-sm">Before it becomes a problem™</p>
+            <h1 className="text-3xl font-bold text-slate-100">AI Prediction Engine</h1>
+            <p className="text-slate-400 text-sm">Before it becomes a problem™</p>
           </div>
         </div>
-        <p className="text-gray-600 mt-3 max-w-2xl text-lg">
+        <p className="text-slate-450 mt-3 max-w-2xl text-lg">
           AI analyzes historical waste reports, location patterns, and seasonal data to predict <strong>garbage accumulation hotspots</strong> before they become a problem.
         </p>
       </div>
 
       {/* Stats Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4">
-          <div className="bg-purple-100 p-3 rounded-xl">
-            <BarChart3 className="h-6 w-6 text-purple-600" />
+        <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-5 shadow-xl flex items-center gap-4 backdrop-blur-md text-slate-100">
+          <div className="bg-purple-500/15 p-3 rounded-xl border border-purple-500/25">
+            <BarChart3 className="h-6 w-6 text-purple-400" />
           </div>
           <div>
-            <p className="text-2xl font-bold text-gray-800">{predictions.length || '—'}</p>
-            <p className="text-sm text-gray-500">Areas Analyzed</p>
+            <p className="text-2xl font-bold text-slate-100">{predictions.length || '—'}</p>
+            <p className="text-sm text-slate-400">Areas Cleaned</p>
           </div>
         </div>
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4">
-          <div className="bg-red-100 p-3 rounded-xl">
-            <AlertTriangle className="h-6 w-6 text-red-600" />
+        <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-5 shadow-xl flex items-center gap-4 backdrop-blur-md text-slate-100">
+          <div className="bg-red-500/15 p-3 rounded-xl border border-red-500/25">
+            <AlertTriangle className="h-6 w-6 text-red-400" />
           </div>
           <div>
-            <p className="text-2xl font-bold text-gray-800">
+            <p className="text-2xl font-bold text-slate-100">
               {predictions.filter(p => p.riskLevel === 'High' || p.riskLevel === 'Critical').length || '—'}
             </p>
-            <p className="text-sm text-gray-500">High Risk Zones</p>
+            <p className="text-sm text-slate-400">High Risk Zones</p>
           </div>
         </div>
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4">
-          <div className="bg-green-100 p-3 rounded-xl">
-            <Shield className="h-6 w-6 text-green-600" />
+        <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-5 shadow-xl flex items-center gap-4 backdrop-blur-md text-slate-100">
+          <div className="bg-green-500/15 p-3 rounded-xl border border-green-500/25">
+            <Shield className="h-6 w-6 text-emerald-400" />
           </div>
           <div>
-            <p className="text-2xl font-bold text-gray-800">
+            <p className="text-2xl font-bold text-slate-100">
               {predictions.length > 0 ? `${Math.min(...predictions.map(p => p.predictedDays))}d` : '—'}
             </p>
-            <p className="text-sm text-gray-500">Earliest Warning</p>
+            <p className="text-sm text-slate-400">Earliest Warning</p>
           </div>
         </div>
       </div>
@@ -377,7 +377,7 @@ Return ONLY valid JSON (no markdown):
         <Button
           onClick={analyzeAllAreas}
           disabled={loading}
-          className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white py-6 px-8 rounded-2xl text-lg font-semibold shadow-lg transition-all hover:scale-105"
+          className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white py-6 px-8 rounded-2xl text-lg font-semibold shadow-lg shadow-purple-500/20 border-none transition-all hover:scale-105"
         >
           {loading ? (
             <>
@@ -394,9 +394,9 @@ Return ONLY valid JSON (no markdown):
       </div>
 
       {/* Custom Area Search */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-8">
-        <h2 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-          <MapPin className="h-5 w-5 text-purple-500" />
+      <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md mb-8 text-slate-100">
+        <h2 className="text-lg font-bold text-slate-200 mb-3 flex items-center gap-2">
+          <MapPin className="h-5 w-5 text-purple-400" />
           Predict for Specific Area
         </h2>
         <div className="flex gap-3">
@@ -405,13 +405,13 @@ Return ONLY valid JSON (no markdown):
             value={customArea}
             onChange={(e) => setCustomArea(e.target.value)}
             placeholder="Enter area name (e.g., Gomti Nagar, Sector 18, MG Road...)"
-            className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-base"
+            className="flex-1 px-4 py-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 focus:outline-none focus:ring-1 focus:ring-purple-500 text-base placeholder-slate-500"
             onKeyDown={(e) => e.key === 'Enter' && analyzeCustomArea()}
           />
           <Button
             onClick={analyzeCustomArea}
             disabled={customLoading || !customArea.trim()}
-            className="bg-purple-600 hover:bg-purple-700 text-white px-6 rounded-xl"
+            className="bg-purple-600 hover:bg-purple-500 text-white px-6 rounded-xl border-none font-semibold shadow-md"
           >
             {customLoading ? <Loader className="animate-spin h-5 w-5" /> : 'Predict'}
           </Button>
@@ -426,9 +426,9 @@ Return ONLY valid JSON (no markdown):
 
       {/* Predictions Grid */}
       {predictions.length > 0 && (
-        <div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-purple-500" />
+        <div className="animate-in fade-in duration-350">
+          <h2 className="text-2xl font-bold text-slate-100 mb-6 flex items-center gap-2">
+            <TrendingUp className="h-6 w-6 text-purple-400" />
             Area Risk Analysis
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

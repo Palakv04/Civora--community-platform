@@ -2,9 +2,20 @@ import { db } from './dbConfig';
 import { Users, Reports, Rewards, CollectedWastes, Notifications, Transactions } from './schema';
 import { eq, sql, and, desc, ne } from 'drizzle-orm';
 
+// ── In-memory cache to reduce repeated DB round-trips ──
+const userCache = new Map<string, { data: any; ts: number }>();
+const CACHE_TTL = 60_000; // 60 seconds
+
+export function clearUserCache(email?: string) {
+  if (email) userCache.delete(email);
+  else userCache.clear();
+}
+
 export async function createUser(email: string, name: string) {
   try {
     const [user] = await db.insert(Users).values({ email, name }).returning().execute();
+    // warm cache
+    if (user) userCache.set(email, { data: user, ts: Date.now() });
     return user;
   } catch (error) {
     console.error("Error creating user:", error);
@@ -14,7 +25,13 @@ export async function createUser(email: string, name: string) {
 
 export async function getUserByEmail(email: string) {
   try {
+    // Return cached result if fresh
+    const cached = userCache.get(email);
+    if (cached && Date.now() - cached.ts < CACHE_TTL) {
+      return cached.data;
+    }
     const [user] = await db.select().from(Users).where(eq(Users.email, email)).execute();
+    if (user) userCache.set(email, { data: user, ts: Date.now() });
     return user;
   } catch (error) {
     console.error("Error fetching user by email:", error);
@@ -473,12 +490,22 @@ export async function redeemReward(userId: number, rewardId: number) {
   }
 }
 
+// In-memory cache for user balance
+const balanceCache = new Map<number, { points: number; ts: number }>();
+const BALANCE_CACHE_TTL = 60_000; // 60 seconds
+
 export async function getUserBalance(userId: number): Promise<number> {
+  const cached = balanceCache.get(userId);
+  if (cached && Date.now() - cached.ts < BALANCE_CACHE_TTL) {
+    return cached.points;
+  }
   const transactions = await getRewardTransactions(userId);
   const balance = transactions.reduce((acc, transaction) => {
-    return transaction.type.startsWith('earned') ? acc + transaction.amount : acc - transaction.amount
+    return transaction.type.startsWith('earned') ? acc + transaction.amount : acc - transaction.amount;
   }, 0);
-  return Math.max(balance, 0); // Ensure balance is never negative
+  const finalBalance = Math.max(balance, 0);
+  balanceCache.set(userId, { points: finalBalance, ts: Date.now() });
+  return finalBalance;
 }
 
 export async function getReportByComplaintId(complaintId: string) {

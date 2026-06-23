@@ -196,58 +196,58 @@ export default function RewardsPage() {
 
   if (loading) {
     return <div className="flex justify-center items-center h-64">
-      <Loader className="animate-spin h-8 w-8 text-gray-600" />
+      <Loader className="animate-spin h-8 w-8 text-emerald-500" />
     </div>
   }
 
   const highestBadge = getHighestBadge(reportsCount, balance);
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-semibold mb-6 text-gray-800">Rewards</h1>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto text-slate-100">
+      <h1 className="text-3xl font-bold mb-6 text-slate-100">Rewards</h1>
       
       {/* Top Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {/* Reward Balance Card */}
-        <div className="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between border-l-4 border-green-500">
+        <div className="bg-slate-900/70 border border-slate-800/80 p-6 rounded-2xl shadow-md flex flex-col justify-between border-l-4 border-l-emerald-500 backdrop-blur-md">
           <div>
-            <h2 className="text-xl font-semibold text-gray-800">Reward Balance</h2>
-            <p className="text-xs text-gray-400 mt-1">Redeem your hard-earned points for eco-rewards.</p>
+            <h2 className="text-xl font-semibold text-slate-200">Reward Balance</h2>
+            <p className="text-xs text-slate-400 mt-1">Redeem your hard-earned points for eco-rewards.</p>
           </div>
           <div className="flex items-center mt-6">
-            <Coins className="w-10 h-10 mr-3 text-green-500" />
+            <Coins className="w-10 h-10 mr-3 text-emerald-400" />
             <div>
-              <span className="text-4xl font-bold text-green-500">{balance}</span>
-              <p className="text-xs text-gray-500">Available Points</p>
+              <span className="text-4xl font-bold text-emerald-450">{balance}</span>
+              <p className="text-xs text-slate-500">Available Points</p>
             </div>
           </div>
         </div>
 
         {/* Reputation Badge Card */}
-        <div className="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between border-l-4 border-emerald-500">
+        <div className="bg-slate-900/70 border border-slate-800/80 p-6 rounded-2xl shadow-md flex flex-col justify-between border-l-4 border-l-indigo-500 backdrop-blur-md">
           <div>
-            <h2 className="text-xl font-semibold text-gray-800">Reputation Badge</h2>
-            <p className="text-xs text-gray-400 mt-1">Your current tier based on reports and points.</p>
+            <h2 className="text-xl font-semibold text-slate-200">Reputation Badge</h2>
+            <p className="text-xs text-slate-400 mt-1">Your current tier based on reports and points.</p>
           </div>
           <div className="flex items-center mt-5 gap-3">
             {highestBadge ? (
               <>
                 <span className="text-4xl">{highestBadge.icon}</span>
                 <div>
-                  <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold ${highestBadge.color.replace('bg-amber-500/10', 'bg-amber-50').replace('bg-slate-400/10', 'bg-slate-100').replace('bg-yellow-400/10', 'bg-yellow-50').replace('bg-purple-400/10', 'bg-purple-50').replace('bg-emerald-400/10', 'bg-emerald-50')}`}>
+                  <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold ${highestBadge.color}`}>
                     {highestBadge.name}
                   </span>
-                  <p className="text-[11px] text-gray-500 mt-1">{highestBadge.description}</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{highestBadge.description}</p>
                 </div>
               </>
             ) : (
               <>
                 <span className="text-4xl">🌱</span>
                 <div>
-                  <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600">
+                  <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
                     Eco Novice
                   </span>
-                  <p className="text-[11px] text-gray-500 mt-1">File 1 report to unlock your first badge.</p>
+                  <p className="text-[11px] text-slate-400 mt-1">File 1 report to unlock your first badge.</p>
                 </div>
               </>
             )}
@@ -256,32 +256,32 @@ export default function RewardsPage() {
       </div>
 
       {/* Community / Monthly Challenges Section */}
-      <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 mb-8 space-y-6">
+      <div className="bg-slate-900/70 border border-slate-800/80 p-6 rounded-2xl shadow-md mb-8 space-y-6 backdrop-blur-md">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">Active Monthly Challenges 🏅</h2>
-          <p className="text-xs text-gray-500 mt-1">Complete these challenges to earn extra reputation and support the community.</p>
+          <h2 className="text-2xl font-bold text-slate-100">Active Monthly Challenges 🏅</h2>
+          <p className="text-xs text-slate-400 mt-1">Complete these challenges to earn extra reputation and support the community.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           {/* Challenge 1 */}
-          <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
+          <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-2xl">📦</span>
-              <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">Active</span>
             </div>
             <div>
-              <h3 className="font-semibold text-gray-800 text-sm">Clean 50 kg Waste</h3>
-              <p className="text-[11px] text-gray-400 mt-1">Report or collect at least 50 kg of waste this month.</p>
+              <h3 className="font-semibold text-slate-200 text-sm">Clean 50 kg Waste</h3>
+              <p className="text-[11px] text-slate-400 mt-1">Report or collect at least 50 kg of waste this month.</p>
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-xs text-gray-500">
+              <div className="flex justify-between text-xs text-slate-400">
                 <span>Progress</span>
                 <span>{Math.min(Math.round(totalWasteWeight), 50)} / 50 kg</span>
               </div>
-              <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
                 <div 
-                  className="bg-green-500 h-full rounded-full transition-all duration-350"
+                  className="bg-emerald-500 h-full rounded-full transition-all duration-350"
                   style={{ width: `${Math.min((totalWasteWeight / 50) * 100, 100)}%` }}
                 />
               </div>
@@ -289,21 +289,21 @@ export default function RewardsPage() {
           </div>
 
           {/* Challenge 2 */}
-          <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
+          <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-2xl">📢</span>
-              <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">Active</span>
             </div>
             <div>
-              <h3 className="font-semibold text-gray-800 text-sm">Report 15 Issues</h3>
-              <p className="text-[11px] text-gray-400 mt-1">Submit 15 AI-verified waste reports to the system.</p>
+              <h3 className="font-semibold text-slate-200 text-sm">Report 15 Issues</h3>
+              <p className="text-[11px] text-slate-400 mt-1">Submit 15 AI-verified waste reports to the system.</p>
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-xs text-gray-500">
+              <div className="flex justify-between text-xs text-slate-400">
                 <span>Progress</span>
                 <span>{Math.min(reportsCount, 15)} / 15 reports</span>
               </div>
-              <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
                 <div 
                   className="bg-emerald-500 h-full rounded-full transition-all duration-350"
                   style={{ width: `${Math.min((reportsCount / 15) * 100, 100)}%` }}
@@ -313,21 +313,21 @@ export default function RewardsPage() {
           </div>
 
           {/* Challenge 3 */}
-          <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
+          <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-2xl">🚚</span>
-              <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">Active</span>
             </div>
             <div>
-              <h3 className="font-semibold text-gray-800 text-sm">Collect Waste 5 Times</h3>
-              <p className="text-[11px] text-gray-400 mt-1">Claim and verify 5 collections as an agent.</p>
+              <h3 className="font-semibold text-slate-200 text-sm">Collect Waste 5 Times</h3>
+              <p className="text-[11px] text-slate-400 mt-1">Claim and verify 5 collections as an agent.</p>
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-xs text-gray-500">
+              <div className="flex justify-between text-xs text-slate-400">
                 <span>Progress</span>
                 <span>{Math.min(collectionsCount, 5)} / 5 pickups</span>
               </div>
-              <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
                 <div 
                   className="bg-blue-500 h-full rounded-full transition-all duration-350"
                   style={{ width: `${Math.min((collectionsCount / 5) * 100, 100)}%` }}
@@ -340,87 +340,87 @@ export default function RewardsPage() {
       </div>
 
       <div className="mb-12">
-        <h2 className="text-2xl font-bold mb-4 text-gray-800">Your Environmental Impact 🌍</h2>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-            <div className="bg-green-100 p-3 rounded-full mb-3">
+        <h2 className="text-2xl font-bold mb-4 text-slate-100">Your Environmental Impact 🌍</h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-slate-900/70 border border-slate-800/80 p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center text-center hover:border-slate-700 transition duration-300">
+            <div className="bg-emerald-500/15 p-3 rounded-full mb-3 border border-emerald-500/20">
               <span className="text-3xl">🌳</span>
             </div>
-            <h3 className="text-2xl font-bold text-gray-800">{impact.trees}</h3>
-            <p className="text-sm text-gray-500 font-medium">Trees Saved</p>
+            <h3 className="text-2xl font-bold text-slate-100">{impact.trees}</h3>
+            <p className="text-sm text-slate-400 font-medium">Trees Saved</p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-            <div className="bg-blue-100 p-3 rounded-full mb-3">
+          <div className="bg-slate-900/70 border border-slate-800/80 p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center text-center hover:border-slate-700 transition duration-300">
+            <div className="bg-blue-500/15 p-3 rounded-full mb-3 border border-blue-500/20">
               <span className="text-3xl">💧</span>
             </div>
-            <h3 className="text-2xl font-bold text-gray-800">{impact.water} L</h3>
-            <p className="text-sm text-gray-500 font-medium">Water Saved</p>
+            <h3 className="text-2xl font-bold text-slate-100">{impact.water} L</h3>
+            <p className="text-sm text-slate-400 font-medium">Water Saved</p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-            <div className="bg-yellow-100 p-3 rounded-full mb-3">
+          <div className="bg-slate-900/70 border border-slate-800/80 p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center text-center hover:border-slate-700 transition duration-300">
+            <div className="bg-yellow-500/15 p-3 rounded-full mb-3 border border-yellow-500/20">
               <span className="text-3xl">⚡</span>
             </div>
-            <h3 className="text-2xl font-bold text-gray-800">{impact.energy} kWh</h3>
-            <p className="text-sm text-gray-500 font-medium">Energy Saved</p>
+            <h3 className="text-2xl font-bold text-slate-100">{impact.energy} kWh</h3>
+            <p className="text-sm text-slate-400 font-medium">Energy Saved</p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-            <div className="bg-gray-100 p-3 rounded-full mb-3">
+          <div className="bg-slate-900/70 border border-slate-800/80 p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center text-center hover:border-slate-700 transition duration-300">
+            <div className="bg-slate-950 p-3 rounded-full mb-3 border border-slate-800">
               <span className="text-3xl">♻️</span>
             </div>
-            <h3 className="text-2xl font-bold text-gray-800">{impact.co2} kg</h3>
-            <p className="text-sm text-gray-500 font-medium">CO₂ Reduced</p>
+            <h3 className="text-2xl font-bold text-slate-100">{impact.co2} kg</h3>
+            <p className="text-sm text-slate-400 font-medium">CO₂ Reduced</p>
           </div>
         </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-8">
         <div>
-          <h2 className="text-2xl font-semibold mb-4 text-gray-800">Recent Transactions</h2>
-          <div className="bg-white rounded-xl shadow-md overflow-hidden">
+          <h2 className="text-2xl font-semibold mb-4 text-slate-100">Recent Transactions</h2>
+          <div className="bg-slate-900/70 border border-slate-800/80 rounded-xl shadow-md overflow-hidden">
             {transactions.length > 0 ? (
               transactions.map(transaction => (
-                <div key={transaction.id} className="flex items-center justify-between p-4 border-b border-gray-200 last:border-b-0">
+                <div key={transaction.id} className="flex items-center justify-between p-4 border-b border-slate-800 last:border-b-0">
                   <div className="flex items-center">
                     {transaction.type === 'earned_report' ? (
-                      <ArrowUpRight className="w-5 h-5 text-green-500 mr-3" />
+                      <ArrowUpRight className="w-5 h-5 text-emerald-400 mr-3" />
                     ) : transaction.type === 'earned_collect' ? (
-                      <ArrowUpRight className="w-5 h-5 text-blue-500 mr-3" />
+                      <ArrowUpRight className="w-5 h-5 text-blue-400 mr-3" />
                     ) : (
-                      <ArrowDownRight className="w-5 h-5 text-red-500 mr-3" />
+                      <ArrowDownRight className="w-5 h-5 text-red-400 mr-3" />
                     )}
                     <div>
-                      <p className="font-medium text-gray-800">{transaction.description}</p>
-                      <p className="text-sm text-gray-500">{transaction.date}</p>
+                      <p className="font-medium text-slate-200">{transaction.description}</p>
+                      <p className="text-sm text-slate-450">{transaction.date}</p>
                     </div>
                   </div>
-                  <span className={`font-semibold ${transaction.type.startsWith('earned') ? 'text-green-500' : 'text-red-500'}`}>
+                  <span className={`font-semibold ${transaction.type.startsWith('earned') ? 'text-emerald-400' : 'text-red-400'}`}>
                     {transaction.type.startsWith('earned') ? '+' : '-'}{transaction.amount}
                   </span>
                 </div>
               ))
             ) : (
-              <div className="p-4 text-center text-gray-500">No transactions yet</div>
+              <div className="p-4 text-center text-slate-500">No transactions yet</div>
             )}
           </div>
         </div>
 
         <div>
-          <h2 className="text-2xl font-semibold mb-4 text-gray-800">Available Rewards</h2>
+          <h2 className="text-2xl font-semibold mb-4 text-slate-100">Available Rewards</h2>
           <div className="space-y-4">
             {rewards.length > 0 ? (
               rewards.map(reward => (
-                <div key={reward.id} className="bg-white p-4 rounded-xl shadow-md">
+                <div key={reward.id} className="bg-slate-900/70 border border-slate-800/80 p-4 rounded-xl shadow-md">
                   <div className="flex justify-between items-center mb-2">
-                    <h3 className="text-lg font-semibold text-gray-800">{reward.name}</h3>
-                    <span className="text-green-500 font-semibold">{reward.cost} points</span>
+                    <h3 className="text-lg font-semibold text-slate-255">{reward.name}</h3>
+                    <span className="text-emerald-450 font-semibold">{reward.cost} points</span>
                   </div>
-                  <p className="text-gray-600 mb-2">{reward.description}</p>
-                  <p className="text-sm text-gray-500 mb-4">{reward.collectionInfo}</p>
+                  <p className="text-slate-400 text-sm mb-2">{reward.description}</p>
+                  <p className="text-xs text-slate-500 mb-4">{reward.collectionInfo}</p>
                   {reward.id === 0 ? (
                     <div className="space-y-2">
                       <Button 
                         onClick={handleRedeemAllPoints}
-                        className="w-full bg-green-500 hover:bg-green-600 text-white"
+                        className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white border-none shadow-sm shadow-emerald-500/10 py-5 rounded-xl text-base font-bold"
                         disabled={balance === 0}
                       >
                         <Gift className="w-4 h-4 mr-2" />
@@ -430,7 +430,7 @@ export default function RewardsPage() {
                   ) : (
                     <Button 
                       onClick={() => handleRedeemReward(reward.id)}
-                      className="w-full bg-green-500 hover:bg-green-600 text-white"
+                      className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white border-none shadow-sm shadow-emerald-500/10 py-5 rounded-xl text-base font-bold"
                       disabled={balance < reward.cost}
                     >
                       <Gift className="w-4 h-4 mr-2" />
@@ -440,10 +440,10 @@ export default function RewardsPage() {
                 </div>
               ))
             ) : (
-              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-md">
-                <div className="flex items-center">
-                  <AlertCircle className="h-6 w-6 text-yellow-400 mr-3" />
-                  <p className="text-yellow-700">No rewards available at the moment.</p>
+              <div className="bg-yellow-500/10 border-l-4 border-yellow-500 p-4 rounded-xl border border-slate-800/60">
+                <div className="flex items-center text-yellow-350">
+                  <AlertCircle className="h-6 w-6 mr-3 text-yellow-400 shrink-0" />
+                  <p className="text-sm">No rewards available at the moment.</p>
                 </div>
               </div>
             )}

@@ -35,10 +35,10 @@ export default function MessagesPage() {
     setMessages(prev => [...prev, newMessage])
     setInput('')
 
-    try {
-      const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY
-      const isMock = !API_KEY || API_KEY === 'YOUR_GEMINI_API_KEY_HERE' || API_KEY.startsWith('YOUR_')
+    const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY
+    const isMock = !API_KEY || API_KEY === 'YOUR_GEMINI_API_KEY_HERE' || API_KEY.startsWith('YOUR_')
 
+    try {
       if (isMock) {
         setTimeout(() => {
           const mockReplies = [

@@ -66,7 +66,7 @@ export default function VerifyComplaintPage() {
           dark: '#0f172a',
           light: '#f8fafc'
         }
-      }, (err) => {
+      }, (err: any) => {
         if (err) console.error('Error generating QR code:', err)
       })
     }

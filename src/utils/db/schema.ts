@@ -28,7 +28,7 @@ export const Reports = pgTable("reports", {
 // Rewards table
 export const Rewards = pgTable("rewards", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").references(() => Users.id).notNull(),
+  userId: integer("user_id").references(() => Users.id),
   points: integer("points").notNull().default(0),
   level: integer("level").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow().notNull(),

@@ -62,7 +62,7 @@ export default function ReportPage() {
           dark: '#0f172a',
           light: '#ffffff'
         }
-      }, (err) => {
+      }, (err: any) => {
         if (err) console.error('Error generating QR code:', err)
       });
     }
@@ -322,104 +322,104 @@ export default function ReportPage() {
   }, [router]);
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-semibold mb-6 text-gray-800">Report waste</h1>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto text-slate-100">
+      <h1 className="text-3xl font-bold mb-6 text-slate-100">Report Waste</h1>
 
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-2xl shadow-lg mb-12">
+      <form onSubmit={handleSubmit} className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-6 sm:p-8 shadow-xl mb-12 backdrop-blur-md">
         <div className="mb-8">
-          <label htmlFor="waste-image" className="block text-lg font-medium text-gray-700 mb-2">
+          <label htmlFor="waste-image" className="block text-lg font-medium text-slate-300 mb-2">
             Upload Waste Image
           </label>
-          <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-green-500 transition-colors duration-300">
+          <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-800 border-dashed rounded-xl hover:border-emerald-500 transition-colors duration-300 bg-slate-950/40">
             <div className="space-y-1 text-center">
-              <Upload className="mx-auto h-12 w-12 text-gray-400" />
-              <div className="flex text-sm text-gray-600">
+              <Upload className="mx-auto h-12 w-12 text-slate-500" />
+              <div className="flex text-sm text-slate-400">
                 <label
                   htmlFor="waste-image"
-                  className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-green-500"
+                  className="relative cursor-pointer bg-transparent rounded-md font-medium text-emerald-400 hover:text-emerald-350 focus-within:outline-none"
                 >
                   <span>Upload a file</span>
                   <input id="waste-image" name="waste-image" type="file" className="sr-only" onChange={handleFileChange} accept="image/*" />
                 </label>
                 <p className="pl-1">or drag and drop</p>
               </div>
-              <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+              <p className="text-xs text-slate-500">PNG, JPG, GIF up to 10MB</p>
             </div>
           </div>
         </div>
 
         {preview && (
-          <div className="mt-4 mb-8">
-            <img src={preview} alt="Waste preview" className="max-w-full h-auto rounded-xl shadow-md" />
+          <div className="mt-4 mb-8 border border-slate-800 rounded-xl overflow-hidden shadow-md">
+            <img src={preview} alt="Waste preview" className="max-w-full h-auto mx-auto" />
           </div>
         )}
 
         <Button
           type="button"
           onClick={handleVerify}
-          className="w-full mb-8 bg-blue-600 hover:bg-blue-700 text-white py-3 text-lg rounded-xl transition-colors duration-300"
+          className="w-full mb-8 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-4 text-base font-bold rounded-xl transition-all shadow-md"
           disabled={!file || verificationStatus === 'verifying'}
         >
           {verificationStatus === 'verifying' ? (
             <>
               <Loader className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" />
-              Verifying...
+              AI is Verifying Waste...
             </>
-          ) : 'Verify Waste'}
+          ) : 'Verify Waste with AI'}
         </Button>
 
         {verificationStatus === 'success' && verificationResult && (
-          <div className="bg-green-50 border-l-4 border-green-400 p-6 mb-8 rounded-r-xl shadow-sm">
+          <div className="bg-emerald-950/10 border-l-4 border-emerald-500 p-6 mb-8 rounded-r-xl shadow-sm border border-slate-800/85">
             <div className="flex items-center mb-4">
-              <CheckCircle className="h-8 w-8 text-green-500 mr-3" />
-              <h3 className="text-xl font-bold text-green-800">AI Verification Successful</h3>
+              <CheckCircle className="h-8 w-8 text-emerald-400 mr-3" />
+              <h3 className="text-xl font-bold text-emerald-400">AI Verification Successful</h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-green-800">
-              <div className="bg-white p-4 rounded-lg shadow-sm border border-green-100">
-                <p className="text-sm text-gray-500 font-medium mb-1">Waste Type</p>
-                <p className="text-lg font-semibold">{verificationResult.wasteType}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-slate-200">
+              <div className="bg-slate-950 p-4 rounded-xl shadow-sm border border-slate-850">
+                <p className="text-xs text-slate-500 font-medium mb-1">Waste Type</p>
+                <p className="text-base font-bold text-slate-200">{verificationResult.wasteType}</p>
               </div>
 
-              <div className="bg-white p-4 rounded-lg shadow-sm border border-green-100">
-                <p className="text-sm text-gray-500 font-medium mb-1">Estimated Quantity</p>
-                <p className="text-lg font-semibold">{verificationResult.quantity}</p>
+              <div className="bg-slate-950 p-4 rounded-xl shadow-sm border border-slate-850">
+                <p className="text-xs text-slate-500 font-medium mb-1">Estimated Quantity</p>
+                <p className="text-base font-bold text-slate-200">{verificationResult.quantity}</p>
               </div>
 
-              <div className="bg-white p-4 rounded-lg shadow-sm border border-green-100">
-                <p className="text-sm text-gray-500 font-medium mb-1">Correct Bin</p>
+              <div className="bg-slate-950 p-4 rounded-xl shadow-sm border border-slate-850">
+                <p className="text-xs text-slate-500 font-medium mb-1">Correct Bin</p>
                 <div className="flex items-center">
                   <span className={`inline-block w-3 h-3 rounded-full mr-2 ${verificationResult.binType?.toLowerCase().includes('green') ? 'bg-green-500' :
                       verificationResult.binType?.toLowerCase().includes('blue') ? 'bg-blue-500' :
                         verificationResult.binType?.toLowerCase().includes('red') ? 'bg-red-500' :
                           'bg-gray-500'
                     }`}></span>
-                  <p className="text-lg font-semibold">{verificationResult.binType || 'Unknown'}</p>
+                  <p className="text-base font-bold text-slate-200">{verificationResult.binType || 'Unknown'}</p>
                 </div>
               </div>
 
-              <div className="bg-white p-4 rounded-lg shadow-sm border border-green-100">
-                <p className="text-sm text-gray-500 font-medium mb-1">Confidence</p>
-                <p className="text-lg font-semibold">{(verificationResult.confidence * 100).toFixed(1)}%</p>
+              <div className="bg-slate-950 p-4 rounded-xl shadow-sm border border-slate-850">
+                <p className="text-xs text-slate-500 font-medium mb-1">Confidence</p>
+                <p className="text-base font-bold text-slate-200">{(verificationResult.confidence * 100).toFixed(1)}%</p>
               </div>
             </div>
 
             {(verificationResult.upcycleIdea || verificationResult.disposalInstruction) && (
-              <div className="mt-4 bg-white p-4 rounded-lg shadow-sm border border-green-100">
+              <div className="mt-4 bg-slate-950 p-4 rounded-xl shadow-sm border border-slate-850">
                 {verificationResult.upcycleIdea && (
                   <div className="mb-3">
-                    <p className="text-sm text-gray-500 font-medium mb-1 flex items-center">
+                    <p className="text-xs text-slate-500 font-medium mb-1 flex items-center">
                       💡 Upcycle Idea
                     </p>
-                    <p className="text-md text-green-700">{verificationResult.upcycleIdea}</p>
+                    <p className="text-sm text-emerald-400 font-medium">{verificationResult.upcycleIdea}</p>
                   </div>
                 )}
                 {verificationResult.disposalInstruction && (
                   <div>
-                    <p className="text-sm text-gray-500 font-medium mb-1 flex items-center">
+                    <p className="text-xs text-slate-500 font-medium mb-1 flex items-center">
                       ♻️ Disposal Instruction
                     </p>
-                    <p className="text-md text-green-700">{verificationResult.disposalInstruction}</p>
+                    <p className="text-sm text-emerald-400 font-medium">{verificationResult.disposalInstruction}</p>
                   </div>
                 )}
               </div>
@@ -427,41 +427,41 @@ export default function ReportPage() {
 
             {/* AI Reality Check - Fraud Detection */}
             {(verificationResult.detected || verificationResult.fraudRisk) && (
-              <div className={`mt-4 p-5 rounded-xl border-2 shadow-sm ${
+              <div className={`mt-4 p-5 rounded-xl border shadow-sm ${
                 verificationResult.fraudRisk?.toLowerCase() === 'high'
-                  ? 'bg-red-50 border-red-300'
+                  ? 'bg-red-500/10 border-red-500/25 text-red-300'
                   : verificationResult.fraudRisk?.toLowerCase() === 'medium'
-                  ? 'bg-yellow-50 border-yellow-300'
-                  : 'bg-emerald-50 border-emerald-300'
+                  ? 'bg-yellow-500/10 border-yellow-500/25 text-yellow-300'
+                  : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
               }`}>
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="text-xl">📸</span>
-                  <h4 className="text-lg font-bold text-gray-800">AI Reality Check</h4>
+                  <span className="text-lg">📸</span>
+                  <h4 className="text-base font-bold text-slate-200">AI Reality Check</h4>
                   {verificationResult.fraudRisk?.toLowerCase() === 'high' && (
-                    <span className="ml-auto px-3 py-1 bg-red-500 text-white rounded-full text-xs font-bold animate-pulse">⚠️ WARNING</span>
+                    <span className="ml-auto px-3 py-1 bg-red-650 text-white rounded-full text-xs font-bold animate-pulse">⚠️ WARNING</span>
                   )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-white p-4 rounded-lg shadow-sm">
-                    <p className="text-xs text-gray-500 font-medium mb-1">Confidence</p>
-                    <p className="text-2xl font-bold text-gray-800">{(verificationResult.confidence * 100).toFixed(0)}%</p>
-                    <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-                      <div className="bg-green-500 h-2 rounded-full" style={{ width: `${verificationResult.confidence * 100}%` }} />
+                  <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/80">
+                    <p className="text-[10px] text-slate-500 font-semibold mb-1 uppercase">Confidence</p>
+                    <p className="text-xl font-bold text-slate-200">{(verificationResult.confidence * 100).toFixed(0)}%</p>
+                    <div className="w-full bg-slate-900 rounded-full h-1.5 mt-2">
+                      <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${verificationResult.confidence * 100}%` }} />
                     </div>
                   </div>
 
-                  <div className="bg-white p-4 rounded-lg shadow-sm">
-                    <p className="text-xs text-gray-500 font-medium mb-1">Detected</p>
-                    <p className="text-lg font-bold text-gray-800">{verificationResult.detected || 'N/A'}</p>
+                  <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/80">
+                    <p className="text-[10px] text-slate-500 font-semibold mb-1 uppercase">Detected</p>
+                    <p className="text-sm font-bold text-slate-200 truncate">{verificationResult.detected || 'N/A'}</p>
                   </div>
 
-                  <div className="bg-white p-4 rounded-lg shadow-sm">
-                    <p className="text-xs text-gray-500 font-medium mb-1">Fraud Risk</p>
-                    <p className={`text-lg font-bold ${
-                      verificationResult.fraudRisk?.toLowerCase() === 'high' ? 'text-red-600' :
-                      verificationResult.fraudRisk?.toLowerCase() === 'medium' ? 'text-yellow-600' :
-                      'text-green-600'
+                  <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/80">
+                    <p className="text-[10px] text-slate-500 font-semibold mb-1 uppercase">Fraud Risk</p>
+                    <p className={`text-sm font-bold ${
+                      verificationResult.fraudRisk?.toLowerCase() === 'high' ? 'text-red-400' :
+                      verificationResult.fraudRisk?.toLowerCase() === 'medium' ? 'text-yellow-400' :
+                      'text-emerald-400'
                     }`}>
                       {verificationResult.fraudRisk?.toLowerCase() === 'high' ? '🔴' :
                        verificationResult.fraudRisk?.toLowerCase() === 'medium' ? '🟡' : '🟢'} {verificationResult.fraudRisk || 'N/A'}
@@ -470,21 +470,21 @@ export default function ReportPage() {
                 </div>
 
                 {verificationResult.fraudRisk?.toLowerCase() === 'high' && (
-                  <div className="mt-3 p-3 bg-red-100 rounded-lg border border-red-200">
-                    <p className="text-sm font-bold text-red-700">⚠️ Warning: This image appears to be downloaded from the internet or is not an original photo. Report may be flagged for review.</p>
+                  <div className="mt-3 p-3 bg-red-950/20 border border-red-500/25 rounded-lg">
+                    <p className="text-xs font-bold text-red-400">⚠️ Warning: This image appears to be downloaded from the internet. Report may be flagged for review.</p>
                   </div>
                 )}
 
-                {/* AI Action Button & Recommendations */}
+                {/* AI Recommendations */}
                 {verificationResult.recommendedActions && verificationResult.recommendedActions.length > 0 && (
-                  <div className="mt-4 border-t border-gray-200 pt-4">
-                    <h5 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                  <div className="mt-4 border-t border-slate-800/80 pt-4">
+                    <h5 className="text-xs font-bold text-slate-350 mb-3 flex items-center gap-2">
                       🤖 AI Recommended Actions
                     </h5>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {verificationResult.recommendedActions.map((action, idx) => (
-                        <div key={idx} className="flex items-center gap-2 bg-white p-2 rounded border border-gray-200 shadow-sm text-sm font-medium text-gray-700">
-                          <span className="text-green-500">✓</span> {action}
+                        <div key={idx} className="flex items-center gap-2 bg-slate-950 p-2.5 rounded-lg border border-slate-850 text-xs font-medium text-slate-300">
+                          <span className="text-emerald-400">✓</span> {action}
                         </div>
                       ))}
                     </div>
@@ -495,9 +495,9 @@ export default function ReportPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <div>
-            <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">Location</label>
+            <label htmlFor="location" className="block text-sm font-medium text-slate-350 mb-1.5">Location</label>
             {isLoaded ? (
               <StandaloneSearchBox
                 onLoad={onLoad}
@@ -510,7 +510,7 @@ export default function ReportPage() {
                   value={newReport.location}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 transition-all duration-300"
+                  className="w-full px-4 py-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all duration-300 text-base"
                   placeholder="Enter waste location"
                 />
               </StandaloneSearchBox>
@@ -522,13 +522,13 @@ export default function ReportPage() {
                 value={newReport.location}
                 onChange={handleInputChange}
                 required
-                className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 transition-all duration-300"
+                className="w-full px-4 py-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all duration-300 text-base"
                 placeholder="Enter waste location"
               />
             )}
           </div>
           <div>
-            <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-1">Waste Type</label>
+            <label htmlFor="type" className="block text-sm font-medium text-slate-350 mb-1.5">Waste Type</label>
             <input
               type="text"
               id="type"
@@ -536,13 +536,13 @@ export default function ReportPage() {
               value={newReport.type}
               onChange={handleInputChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 transition-all duration-300 bg-gray-100"
+              className="w-full px-4 py-3 bg-slate-950/40 border border-slate-850 rounded-xl text-slate-350 focus:outline-none transition-all duration-300 text-base cursor-not-allowed"
               placeholder="Verified waste type"
               readOnly
             />
           </div>
           <div>
-            <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-1">Estimated Amount</label>
+            <label htmlFor="amount" className="block text-sm font-medium text-slate-350 mb-1.5">Estimated Amount</label>
             <input
               type="text"
               id="amount"
@@ -550,7 +550,7 @@ export default function ReportPage() {
               value={newReport.amount}
               onChange={handleInputChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 transition-all duration-300 bg-gray-100"
+              className="w-full px-4 py-3 bg-slate-950/40 border border-slate-850 rounded-xl text-slate-350 focus:outline-none transition-all duration-300 text-base cursor-not-allowed"
               placeholder="Verified amount"
               readOnly
             />
@@ -558,40 +558,40 @@ export default function ReportPage() {
         </div>
         <Button
           type="submit"
-          className="w-full bg-green-600 hover:bg-green-700 text-white py-3 text-lg rounded-xl transition-colors duration-300 flex items-center justify-center"
+          className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white py-6 text-lg font-bold rounded-xl shadow-lg shadow-emerald-500/10 flex items-center justify-center border-none mt-2"
           disabled={isSubmitting}
         >
           {isSubmitting ? (
             <>
               <Loader className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" />
-              Submitting...
+              Submitting Report...
             </>
           ) : 'Submit Report'}
         </Button>
       </form>
 
-      <h2 className="text-3xl font-semibold mb-6 text-gray-800">Recent Reports</h2>
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-        <div className="max-h-96 overflow-y-auto">
+      <h2 className="text-2xl font-bold mb-6 text-slate-100">Recent Reports</h2>
+      <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl shadow-xl overflow-hidden backdrop-blur-md">
+        <div className="max-h-96 overflow-y-auto scrollbar-thin">
           <table className="w-full">
-            <thead className="bg-gray-50 sticky top-0">
+            <thead className="bg-slate-950 sticky top-0 border-b border-slate-800">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Location</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Type</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Amount</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Date</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-slate-800/60 text-slate-300">
               {reports.map((report) => (
-                <tr key={report.id} className="hover:bg-gray-50 transition-colors duration-200">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <MapPin className="inline-block w-4 h-4 mr-2 text-green-500" />
+                <tr key={report.id} className="hover:bg-slate-850/40 transition-colors duration-200">
+                  <td className="px-6 py-5 whitespace-nowrap text-sm">
+                    <MapPin className="inline-block w-4 h-4 mr-2 text-emerald-400" />
                     {report.location}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{report.wasteType}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{report.amount}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{report.createdAt}</td>
+                  <td className="px-6 py-5 whitespace-nowrap text-sm">{report.wasteType}</td>
+                  <td className="px-6 py-5 whitespace-nowrap text-sm">{report.amount}</td>
+                  <td className="px-6 py-5 whitespace-nowrap text-sm text-slate-400">{report.createdAt}</td>
                 </tr>
               ))}
             </tbody>
@@ -620,7 +620,7 @@ export default function ReportPage() {
               </p>
             </div>
 
-            <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800 space-y-3">
+            <div className="bg-slate-950 rounded-2xl p-4 border border-slate-850 space-y-3">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500 font-semibold uppercase">Complaint ID</span>
                 <span className="font-mono font-bold text-slate-200">{submittedReport.complaintId}</span>
@@ -657,7 +657,7 @@ export default function ReportPage() {
                   }
                 }}
                 variant="outline"
-                className="flex-1 border-slate-800 hover:bg-slate-800 text-slate-300 font-medium rounded-xl h-11 text-slate-900 dark:text-slate-100"
+                className="flex-1 border-slate-800 hover:bg-slate-800 text-slate-300 font-medium rounded-xl h-11"
               >
                 Download QR
               </Button>
@@ -666,7 +666,7 @@ export default function ReportPage() {
                   router.push(`/verify?id=${submittedReport.complaintId}`);
                   setSubmittedReport(null);
                 }}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl h-11"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl h-11 border-none"
               >
                 Track Status
               </Button>

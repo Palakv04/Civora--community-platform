@@ -42,21 +42,18 @@ export default function CollectPage() {
             setUser(fetchedUser)
           } else {
             toast.error('User not found. Please log in again.')
-            // Redirect to login page or handle this case appropriately
           }
         } else {
           toast.error('User not logged in. Please log in.')
-          // Redirect to login page or handle this case appropriately
         }
 
         // Fetch tasks
         const fetchedTasks = await getWasteCollectionTasks()
-        //setTasks(fetchedTasks as CollectionTask[])
         // Replace Bhubneshwar with Jabalpur
-const updatedTasks = fetchedTasks.map(task =>
-  task.location === " Bhubneshwar " ? { ...task, location: "Jabalpur" } : task
-)
-setTasks(updatedTasks as CollectionTask[])
+        const updatedTasks = fetchedTasks.map(task =>
+          task.location === " Bhubneshwar " ? { ...task, location: "Jabalpur" } : task
+        )
+        setTasks(updatedTasks as CollectionTask[])
 
       } catch (error) {
         console.error('Error fetching user and tasks:', error)
@@ -259,107 +256,113 @@ setTasks(updatedTasks as CollectionTask[])
     task.location.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  const pageCount = Math.ceil(filteredTasks.length / ITEMS_PER_PAGE)
+  const pageCount = Math.ceil(filteredTasks.length / ITEMS_PER_PAGE) || 1
   const paginatedTasks = filteredTasks.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-semibold mb-6 text-gray-800">Waste Collection Tasks</h1>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto text-slate-100">
+      <h1 className="text-3xl font-bold mb-6 text-slate-100">Waste Collection Tasks</h1>
       
-      <div className="mb-4 flex items-center">
+      <div className="mb-6 flex items-center bg-slate-900 border border-slate-800 rounded-xl px-3 py-1 shadow-sm backdrop-blur-md">
         <Input
           type="text"
           placeholder="Search by area..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="mr-2"
+          className="border-none bg-transparent focus-visible:ring-0 text-slate-100 placeholder-slate-500 py-3 h-10 text-base"
         />
-        <Button variant="outline" size="icon">
-          <Search className="h-4 w-4" />
+        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-slate-200">
+          <Search className="h-5 w-5" />
         </Button>
       </div>
 
       {loading ? (
         <div className="flex justify-center items-center h-64">
-          <Loader className="animate-spin h-8 w-8 text-gray-500" />
+          <Loader className="animate-spin h-8 w-8 text-emerald-500" />
         </div>
       ) : (
         <>
           <div className="space-y-4">
             {paginatedTasks.map(task => (
-              <div key={task.id} className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-                <div className="flex justify-between items-center mb-2">
-                  <h2 className="text-lg font-medium text-gray-800 flex items-center">
-                    <MapPin className="w-5 h-5 mr-2 text-gray-500" />
+              <div key={task.id} className="bg-slate-900/70 border border-slate-800/80 p-5 rounded-2xl shadow-xl hover:border-slate-700 transition duration-300 backdrop-blur-md">
+                <div className="flex justify-between items-center mb-3">
+                  <h2 className="text-lg font-bold text-slate-200 flex items-center">
+                    <MapPin className="w-5 h-5 mr-2 text-indigo-400" />
                     {task.location}
                   </h2>
                   <StatusBadge status={task.status} />
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-sm text-gray-600 mb-3">
+                <div className="grid grid-cols-3 gap-4 text-sm text-slate-400 mb-4 bg-slate-950/40 p-3 rounded-xl border border-slate-850/60">
                   <div className="flex items-center relative">
-                    <Trash2 className="w-4 h-4 mr-2 text-gray-500" />
+                    <Trash2 className="w-4 h-4 mr-2 text-emerald-400 shrink-0" />
                     <span 
                       onMouseEnter={() => setHoveredWasteType(task.wasteType)}
                       onMouseLeave={() => setHoveredWasteType(null)}
-                      className="cursor-pointer"
+                      className="cursor-pointer font-medium text-slate-350 truncate"
                     >
-                      {task.wasteType.length > 8 ? `${task.wasteType.slice(0, 8)}...` : task.wasteType}
+                      {task.wasteType.length > 15 ? `${task.wasteType.slice(0, 15)}...` : task.wasteType}
                     </span>
                     {hoveredWasteType === task.wasteType && (
-                      <div className="absolute left-0 top-full mt-1 p-2 bg-gray-800 text-white text-xs rounded shadow-lg z-10">
+                      <div className="absolute left-0 bottom-full mb-2 p-2 bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-lg shadow-xl z-20 whitespace-normal min-w-[200px]">
                         {task.wasteType}
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center">
-                    <Weight className="w-4 h-4 mr-2 text-gray-500" />
+                  <div className="flex items-center font-medium">
+                    <Weight className="w-4 h-4 mr-2 text-amber-400 shrink-0" />
                     {task.amount}
                   </div>
-                  <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-2 text-gray-500" />
+                  <div className="flex items-center text-slate-450">
+                    <Calendar className="w-4 h-4 mr-2 text-blue-400 shrink-0" />
                     {task.date}
                   </div>
                 </div>
-                <div className="flex justify-end">
+                <div className="flex justify-end pt-2 border-t border-slate-800/60">
                   {task.status === 'pending' && (
-                    <Button onClick={() => handleStatusChange(task.id, 'in_progress')} variant="outline" size="sm">
+                    <Button onClick={() => handleStatusChange(task.id, 'in_progress')} className="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-5" size="sm">
                       Start Collection
                     </Button>
                   )}
                   {task.status === 'in_progress' && task.collectorId === user?.id && (
-                    <Button onClick={() => setSelectedTask(task)} variant="outline" size="sm">
+                    <Button onClick={() => setSelectedTask(task)} className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl px-5" size="sm">
                       Complete & Verify
                     </Button>
                   )}
                   {task.status === 'in_progress' && task.collectorId !== user?.id && (
-                    <span className="text-yellow-600 text-sm font-medium">In progress by another collector</span>
+                    <span className="text-yellow-400 text-sm font-semibold flex items-center bg-yellow-500/10 px-3 py-1 rounded-lg border border-yellow-500/20">
+                      ⚠️ In progress by another collector
+                    </span>
                   )}
                   {task.status === 'verified' && (
-                    <span className="text-green-600 text-sm font-medium">Reward Earned</span>
+                    <span className="text-emerald-400 text-sm font-bold flex items-center bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
+                      ✓ Reward Earned
+                    </span>
                   )}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 flex justify-center">
+          <div className="mt-8 flex justify-center gap-3">
             <Button
               onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="mr-2"
+              variant="outline"
+              className="border-slate-800 hover:bg-slate-800 text-slate-300 rounded-xl"
             >
               Previous
             </Button>
-            <span className="mx-2 self-center">
+            <span className="self-center text-slate-400 text-sm font-semibold">
               Page {currentPage} of {pageCount}
             </span>
             <Button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, pageCount))}
               disabled={currentPage === pageCount}
-              className="ml-2"
+              variant="outline"
+              className="border-slate-800 hover:bg-slate-800 text-slate-300 rounded-xl"
             >
               Next
             </Button>
@@ -368,86 +371,87 @@ setTasks(updatedTasks as CollectionTask[])
       )}
 
       {selectedTask && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <h3 className="text-xl font-semibold mb-4">Verify Collection</h3>
-            <p className="mb-4 text-sm text-gray-600">Upload a photo of the collected waste to verify and earn your reward.</p>
-            <div className="mb-4">
-              <label htmlFor="verification-image" className="block text-sm font-medium text-gray-700 mb-2">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <h3 className="text-xl font-bold mb-2">Verify Collection</h3>
+            <p className="mb-6 text-sm text-slate-400">Upload a photo of the collected waste to verify and earn your reward.</p>
+            
+            <div className="mb-6">
+              <label htmlFor="verification-image" className="block text-sm font-medium text-slate-350 mb-2">
                 Upload Image
               </label>
-              <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+              <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-800 border-dashed rounded-xl bg-slate-950/40 hover:border-emerald-500 transition-colors duration-300">
                 <div className="space-y-1 text-center">
-                  <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                  <div className="flex text-sm text-gray-600">
+                  <Upload className="mx-auto h-12 w-12 text-slate-500" />
+                  <div className="flex text-sm text-slate-400">
                     <label
                       htmlFor="verification-image"
-                      className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500"
+                      className="relative cursor-pointer bg-transparent rounded-md font-medium text-emerald-400 hover:text-emerald-350 focus-within:outline-none"
                     >
                       <span>Upload a file</span>
                       <input id="verification-image" name="verification-image" type="file" className="sr-only" onChange={handleImageUpload} accept="image/*" />
                     </label>
                   </div>
-                  <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                  <p className="text-xs text-slate-500">PNG, JPG, GIF up to 10MB</p>
                 </div>
               </div>
             </div>
+
             {verificationImage && (
-              <img src={verificationImage} alt="Verification" className="mb-4 rounded-md w-full" />
+              <div className="mb-6 border border-slate-850 rounded-xl overflow-hidden shadow-inner">
+                <img src={verificationImage} alt="Verification" className="w-full h-auto object-cover max-h-64 mx-auto" />
+              </div>
             )}
+
             <Button
               onClick={handleVerify}
-              className="w-full"
+              className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-bold py-6 rounded-xl border-none shadow-lg shadow-emerald-500/10 mb-3"
               disabled={!verificationImage || verificationStatus === 'verifying'}
             >
               {verificationStatus === 'verifying' ? (
                 <>
                   <Loader className="animate-spin -ml-1 mr-3 h-5 w-5" />
-                  Verifying...
+                  AI is Verifying Collection...
                 </>
               ) : 'Verify Collection'}
             </Button>
+
             {verificationStatus === 'success' && verificationResult && (
-              <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-md">
-                <p>Waste Type Match: {verificationResult.wasteTypeMatch ? 'Yes' : 'No'}</p>
-                <p>Quantity Match: {verificationResult.quantityMatch ? 'Yes' : 'No'}</p>
-                <p>Confidence: {(verificationResult.confidence * 100).toFixed(2)}%</p>
+              <div className="mt-4 p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-xl text-sm font-semibold space-y-1">
+                <p>✓ Waste Type Match: {verificationResult.wasteTypeMatch ? 'Yes' : 'No'}</p>
+                <p>✓ Quantity Match: {verificationResult.quantityMatch ? 'Yes' : 'No'}</p>
+                <p>✓ Confidence: {(verificationResult.confidence * 100).toFixed(2)}%</p>
               </div>
             )}
+            
             {verificationStatus === 'failure' && (
-              <p className="mt-2 text-red-600 text-center text-sm">Verification failed. Please try again.</p>
+              <p className="mt-2 text-red-400 text-center text-sm font-bold">⚠️ Verification failed. Please try again.</p>
             )}
-            <Button onClick={() => setSelectedTask(null)} variant="outline" className="w-full mt-2">
+
+            <Button onClick={() => setSelectedTask(null)} variant="outline" className="w-full mt-3 border-slate-800 text-slate-300 hover:bg-slate-850 rounded-xl py-5 h-11 font-medium">
               Close
             </Button>
           </div>
         </div>
       )}
-
-      {/* Add a conditional render to show user info or login prompt */}
-      {/* {user ? (
-        <p className="text-sm text-gray-600 mb-4">Logged in as: {user.name}</p>
-      ) : (
-        <p className="text-sm text-red-600 mb-4">Please log in to collect waste and earn rewards.</p>
-      )} */}
     </div>
   )
 }
 
 function StatusBadge({ status }: { status: CollectionTask['status'] }) {
   const statusConfig = {
-    pending: { color: 'bg-yellow-100 text-yellow-800', icon: Clock },
-    in_progress: { color: 'bg-blue-100 text-blue-800', icon: Trash2 },
-    completed: { color: 'bg-green-100 text-green-800', icon: CheckCircle },
-    verified: { color: 'bg-purple-100 text-purple-800', icon: CheckCircle },
+    pending: { color: 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20', icon: Clock },
+    in_progress: { color: 'bg-blue-500/10 text-blue-400 border border-blue-500/20', icon: Trash2 },
+    completed: { color: 'bg-green-500/10 text-green-400 border border-green-500/20', icon: CheckCircle },
+    verified: { color: 'bg-purple-500/10 text-purple-400 border border-purple-500/20', icon: CheckCircle },
   }
 
   const { color, icon: Icon } = statusConfig[status]
 
   return (
-    <span className={`px-2 py-1 rounded-full text-xs font-medium ${color} flex items-center`}>
-      <Icon className="mr-1 h-3 w-3" />
-      {status.replace('_', ' ')}
+    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${color} flex items-center`}>
+      <Icon className="mr-1 h-3 w-3 shrink-0" />
+      <span className="capitalize">{status.replace('_', ' ')}</span>
     </span>
   )
 }

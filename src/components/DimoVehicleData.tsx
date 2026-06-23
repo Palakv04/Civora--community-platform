@@ -7,7 +7,7 @@ interface VehicleData {
   vin: string;
   make: string;
   model: string;
-  year: number;
+  year: number | string;
   odometer: number;
   fuelLevel: number;
 }

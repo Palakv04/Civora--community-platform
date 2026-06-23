@@ -47,9 +47,12 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
   /* ── Initialize Leaflet map ──────────────────────────────────── */
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (mapInstanceRef.current) return
+    let active = true
 
     import('leaflet').then((L) => {
+      if (!active) return
+      if (mapInstanceRef.current) return
+
       import('leaflet/dist/leaflet.css')
 
       delete (L.Icon.Default.prototype as any)._getIconUrl
@@ -60,6 +63,11 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
       })
 
       if (!mapRef.current) return
+
+      // Reset the leaflet id to avoid the "already initialized" error during dev/hot reloading
+      if ((mapRef.current as any)._leaflet_id) {
+        delete (mapRef.current as any)._leaflet_id
+      }
 
       const map = L.map(mapRef.current, {
         center: [28.6139, 77.2090],
@@ -76,6 +84,7 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
 
       window.L = L
       import('leaflet.heat').then(() => {
+        if (!active) return
         if (viewMode === 'heatmap') {
           renderHeatmap(L, map, reports)
         } else {
@@ -85,6 +94,7 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
     })
 
     return () => {
+      active = false
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove()
         mapInstanceRef.current = null
@@ -95,9 +105,13 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
   /* ── Re-render map layers when reports or viewMode change ────── */
   useEffect(() => {
     if (!mapInstanceRef.current) return
+    let active = true
+
     import('leaflet').then((L) => {
+      if (!active || !mapInstanceRef.current) return
       window.L = L
       import('leaflet.heat').then(() => {
+        if (!active || !mapInstanceRef.current) return
         // Remove all existing layers except tile layer
         mapInstanceRef.current.eachLayer((layer: any) => {
           if (!(layer instanceof L.TileLayer)) {
@@ -112,6 +126,10 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
         }
       })
     })
+
+    return () => {
+      active = false
+    }
   }, [reports, viewMode])
 
   /* ── Create a marker with pulse ring + popup ─────────────────── */

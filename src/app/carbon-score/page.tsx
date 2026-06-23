@@ -107,15 +107,15 @@ export default function CarbonScorePage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="animate-spin h-8 w-8 border-4 border-green-500 border-t-transparent rounded-full" />
+        <div className="animate-spin h-8 w-8 border-4 border-emerald-500 border-t-transparent rounded-full" />
       </div>
     )
   }
 
   if (!carbonData) {
     return (
-      <div className="p-8 text-center">
-        <p className="text-gray-500">Please log in to view your carbon score.</p>
+      <div className="p-8 text-center text-slate-400">
+        <p>Please log in to view your carbon score.</p>
       </div>
     )
   }
@@ -123,7 +123,7 @@ export default function CarbonScorePage() {
   const maxBarScore = Math.max(...carbonData.monthlyScores.map(m => m.score), 1)
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto text-slate-100">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -131,8 +131,8 @@ export default function CarbonScorePage() {
             <Leaf className="h-7 w-7 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-gray-800">Community Carbon Score</h1>
-            <p className="text-gray-500 text-sm">Your environmental impact, gamified</p>
+            <h1 className="text-3xl font-bold text-slate-100">Community Carbon Score</h1>
+            <p className="text-slate-400 text-sm">Your environmental impact, gamified</p>
           </div>
         </div>
       </div>
@@ -154,11 +154,11 @@ export default function CarbonScorePage() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3 mt-3">
-              <span className="bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-full text-sm font-bold flex items-center gap-1">
+            <div className="flex items-center gap-3 mt-3 animate-in fade-in duration-300">
+              <span className="bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1">
                 <Award className="h-4 w-4" /> {carbonData.level}
               </span>
-              <span className="bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-full text-sm font-bold flex items-center gap-1">
+              <span className="bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1">
                 <Trophy className="h-4 w-4" /> Top {100 - carbonData.percentile}% Contributor
               </span>
             </div>
@@ -177,58 +177,58 @@ export default function CarbonScorePage() {
       {/* Impact Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         {[
-          { icon: '♻️', value: `${carbonData.co2Saved} kg`, label: 'CO₂ Reduced', color: 'bg-green-50 border-green-200' },
-          { icon: '🌳', value: `${carbonData.treesEquivalent}`, label: 'Trees Equivalent', color: 'bg-emerald-50 border-emerald-200' },
-          { icon: '💧', value: `${carbonData.waterSaved} L`, label: 'Water Saved', color: 'bg-blue-50 border-blue-200' },
-          { icon: '⚡', value: `${carbonData.energySaved} kWh`, label: 'Energy Saved', color: 'bg-yellow-50 border-yellow-200' },
+          { icon: '♻️', value: `${carbonData.co2Saved} kg`, label: 'CO₂ Reduced', color: 'bg-green-500/10 border-green-500/20 text-green-300' },
+          { icon: '🌳', value: `${carbonData.treesEquivalent}`, label: 'Trees Equivalent', color: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' },
+          { icon: '💧', value: `${carbonData.waterSaved} L`, label: 'Water Saved', color: 'bg-blue-500/10 border-blue-500/20 text-blue-300' },
+          { icon: '⚡', value: `${carbonData.energySaved} kWh`, label: 'Energy Saved', color: 'bg-yellow-500/10 border-yellow-500/20 text-yellow-300' },
         ].map((stat, i) => (
-          <div key={i} className={`${stat.color} border rounded-2xl p-5 text-center shadow-sm`}>
+          <div key={i} className={`${stat.color} border rounded-2xl p-5 text-center shadow-sm hover:scale-[1.02] transition-transform`}>
             <span className="text-3xl mb-2 block">{stat.icon}</span>
-            <p className="text-2xl font-bold text-gray-800">{stat.value}</p>
-            <p className="text-xs text-gray-500 font-medium mt-1">{stat.label}</p>
+            <p className="text-2xl font-bold text-slate-100">{stat.value}</p>
+            <p className="text-xs text-slate-400 font-medium mt-1">{stat.label}</p>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Monthly Progress Chart */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-green-500" />
+        <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md">
+          <h2 className="text-lg font-bold text-slate-200 mb-6 flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-emerald-400" />
             Monthly Progress
           </h2>
-          <div className="flex items-end justify-between gap-3 h-48">
+          <div className="flex items-end justify-between gap-3 h-48 px-2">
             {carbonData.monthlyScores.map((month, i) => (
               <div key={i} className="flex-1 flex flex-col items-center">
-                <span className="text-xs font-bold text-gray-600 mb-2">{month.score}</span>
-                <div className="w-full rounded-t-xl bg-gradient-to-t from-green-500 to-emerald-400 transition-all duration-700 ease-out shadow-sm"
+                <span className="text-xs font-bold text-slate-300 mb-2">{month.score}</span>
+                <div className="w-full rounded-t-xl bg-gradient-to-t from-emerald-500 to-green-400 transition-all duration-700 ease-out shadow-sm"
                   style={{ height: `${(month.score / maxBarScore) * 100}%`, minHeight: '8px' }} />
-                <span className="text-xs text-gray-500 font-medium mt-2">{month.month}</span>
+                <span className="text-xs text-slate-400 font-medium mt-2">{month.month}</span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Badges */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
+        <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md">
+          <h2 className="text-lg font-bold text-slate-200 mb-6 flex items-center gap-2">
             <Star className="h-5 w-5 text-yellow-500" />
             Achievement Badges
           </h2>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
             {carbonData.badges.map((badge, i) => (
               <div
                 key={i}
-                className={`p-4 rounded-xl border-2 text-center transition-all duration-300 ${
+                className={`p-4 rounded-xl border transition-all duration-300 ${
                   badge.earned
-                    ? 'border-yellow-300 bg-yellow-50 shadow-sm'
-                    : 'border-gray-100 bg-gray-50 opacity-50 grayscale'
+                    ? 'border-yellow-500/25 bg-yellow-500/10 shadow-sm'
+                    : 'border-slate-800 bg-slate-950 opacity-40 grayscale'
                 }`}
               >
                 <span className="text-3xl block mb-1">{badge.icon}</span>
-                <p className="font-bold text-sm text-gray-800">{badge.name}</p>
-                <p className="text-[10px] text-gray-500 mt-1">{badge.description}</p>
-                {badge.earned && <span className="text-[10px] text-yellow-600 font-bold mt-1 block">✅ Earned</span>}
+                <p className="font-bold text-sm text-slate-200">{badge.name}</p>
+                <p className="text-[10px] text-slate-400 mt-1">{badge.description}</p>
+                {badge.earned && <span className="text-[10px] text-yellow-400 font-bold mt-1 block">✅ Earned</span>}
               </div>
             ))}
           </div>
@@ -236,9 +236,9 @@ export default function CarbonScorePage() {
       </div>
 
       {/* Leaderboard Snippet */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mt-8">
-        <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-          <Users className="h-5 w-5 text-green-500" />
+      <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md mt-8">
+        <h2 className="text-lg font-bold text-slate-200 mb-4 flex items-center gap-2">
+          <Users className="h-5 w-5 text-emerald-400" />
           Community Leaderboard
         </h2>
         <div className="space-y-3">
@@ -250,23 +250,23 @@ export default function CarbonScorePage() {
             { rank: 5, name: 'Amit Kumar', score: 340, level: 'Green Starter', medal: '' },
           ].sort((a, b) => b.score - a.score).map((entry, i) => (
             <div key={i} className={`flex items-center justify-between p-4 rounded-xl transition-all ${
-              entry.isYou ? 'bg-green-50 border-2 border-green-200 shadow-sm' : 'bg-gray-50'
+              entry.isYou ? 'bg-emerald-500/10 border border-emerald-500/30 shadow-sm' : 'bg-slate-950/60 border border-slate-850'
             }`}>
               <div className="flex items-center gap-4">
-                <span className="text-xl w-8 text-center font-bold">{entry.medal || `#${i + 1}`}</span>
+                <span className="text-xl w-8 text-center font-bold text-slate-400">{entry.medal || `#${i + 1}`}</span>
                 <div className="h-10 w-10 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center text-white font-bold">
                   {entry.name.charAt(0)}
                 </div>
                 <div>
-                  <p className={`font-bold text-sm ${entry.isYou ? 'text-green-700' : 'text-gray-800'}`}>
-                    {entry.name} {entry.isYou && <span className="text-xs bg-green-100 px-2 py-0.5 rounded-full ml-1">You</span>}
+                  <p className={`font-bold text-sm ${entry.isYou ? 'text-emerald-450' : 'text-slate-200'}`}>
+                    {entry.name} {entry.isYou && <span className="text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full ml-1">You</span>}
                   </p>
-                  <p className="text-xs text-gray-500">{entry.level}</p>
+                  <p className="text-xs text-slate-450">{entry.level}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-bold text-lg text-gray-800">{entry.score}</p>
-                <p className="text-xs text-gray-500">points</p>
+                <p className="font-bold text-lg text-slate-100">{entry.score}</p>
+                <p className="text-xs text-slate-550">points</p>
               </div>
             </div>
           ))}
