@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react'
 import { Coins, ArrowUpRight, ArrowDownRight, Gift, AlertCircle, Loader } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { 
-  getUserByEmail, 
   getRewardTransactions, 
   getAvailableRewards, 
   redeemReward, 
@@ -13,6 +12,7 @@ import {
 } from '@/utils/db/actions'
 import { getHighestBadge } from '@/utils/badges'
 import { toast } from 'react-hot-toast'
+import { useUser } from '@/context/UserContext'
 
 type Transaction = {
   id: number
@@ -31,7 +31,7 @@ type Reward = {
 }
 
 export default function RewardsPage() {
-  const [user, setUser] = useState<{ id: number; email: string; name: string } | null>(null)
+  const { user } = useUser()
   const [balance, setBalance] = useState(0)
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [rewards, setRewards] = useState<Reward[]>([])
@@ -44,77 +44,64 @@ export default function RewardsPage() {
   const [collectionsCount, setCollectionsCount] = useState(0)
 
   useEffect(() => {
-    const fetchUserDataAndRewards = async () => {
+    if (!user) return // wait for context to load user
+
+    const fetchRewardsData = async () => {
       setLoading(true)
       try {
-        const userEmail = localStorage.getItem('userEmail')
-        if (userEmail) {
-          const fetchedUser = await getUserByEmail(userEmail)
-          if (fetchedUser) {
-            setUser(fetchedUser)
-            const fetchedTransactions = await getRewardTransactions(fetchedUser.id)
-            setTransactions(fetchedTransactions as Transaction[])
-            const fetchedRewards = await getAvailableRewards(fetchedUser.id)
-            setRewards(fetchedRewards.filter(r => r.cost > 0)) // Filter out rewards with 0 points
-            const calculatedBalance = fetchedTransactions.reduce((acc, transaction) => {
-              return transaction.type.startsWith('earned') ? acc + transaction.amount : acc - transaction.amount
-            }, 0)
-            setBalance(Math.max(calculatedBalance, 0)) // Ensure balance is never negative
-            
-            // Calculate Environmental Impact
-            const userReports = await getReportsByUserId(fetchedUser.id);
-            setReportsCount(userReports.length);
-            
-            let trees = 0, water = 0, energy = 0, co2 = 0, totalWeight = 0;
-            userReports.forEach(report => {
-              const amountMatch = report.amount.match(/(\d+(\.\d+)?)/);
-              const qty = amountMatch ? parseFloat(amountMatch[0]) : 1;
-              totalWeight += qty;
-              const type = report.wasteType.toLowerCase();
-              
-              if (type.includes('paper') || type.includes('cardboard')) {
-                trees += qty * 0.05;
-                water += qty * 20;
-                energy += qty * 0.4;
-                co2 += qty * 2;
-              } else if (type.includes('plastic')) {
-                water += qty * 15;
-                energy += qty * 1.5;
-                co2 += qty * 1.2;
-              } else if (type.includes('metal') || type.includes('iron')) {
-                energy += qty * 2.5;
-                co2 += qty * 1.8;
-              } else {
-                co2 += qty * 0.5; // generic baseline
-              }
-            });
-            setImpact({
-              trees: Math.round(trees * 10) / 10,
-              water: Math.round(water * 10) / 10,
-              energy: Math.round(energy * 10) / 10,
-              co2: Math.round(co2 * 10) / 10
-            });
-            setTotalWasteWeight(totalWeight);
+        // Parallel fetch — all calls fire simultaneously
+        const [fetchedTransactions, fetchedRewards, userReports, collections] = await Promise.all([
+          getRewardTransactions(user.id),
+          getAvailableRewards(user.id),
+          getReportsByUserId(user.id),
+          getCollectedWastesByCollector(user.id),
+        ])
 
-            // Fetch collections count
-            const collections = await getCollectedWastesByCollector(fetchedUser.id);
-            setCollectionsCount(collections.length);
+        setTransactions(fetchedTransactions as Transaction[])
+        setRewards(fetchedRewards.filter(r => r.cost > 0))
+        setCollectionsCount(collections.length)
+        setReportsCount(userReports.length)
+
+        const calculatedBalance = fetchedTransactions.reduce((acc, transaction) => {
+          return transaction.type.startsWith('earned') ? acc + transaction.amount : acc - transaction.amount
+        }, 0)
+        setBalance(Math.max(calculatedBalance, 0))
+
+        // Calculate Environmental Impact
+        let trees = 0, water = 0, energy = 0, co2 = 0, totalWeight = 0
+        userReports.forEach(report => {
+          const amountMatch = report.amount.match(/(\d+(\.\d+)?)/)
+          const qty = amountMatch ? parseFloat(amountMatch[0]) : 1
+          totalWeight += qty
+          const type = report.wasteType.toLowerCase()
+          if (type.includes('paper') || type.includes('cardboard')) {
+            trees += qty * 0.05; water += qty * 20; energy += qty * 0.4; co2 += qty * 2
+          } else if (type.includes('plastic')) {
+            water += qty * 15; energy += qty * 1.5; co2 += qty * 1.2
+          } else if (type.includes('metal') || type.includes('iron')) {
+            energy += qty * 2.5; co2 += qty * 1.8
           } else {
-            toast.error('User not found. Please log in again.')
+            co2 += qty * 0.5
           }
-        } else {
-          toast.error('User not logged in. Please log in.')
-        }
+        })
+        setImpact({
+          trees: Math.round(trees * 10) / 10,
+          water: Math.round(water * 10) / 10,
+          energy: Math.round(energy * 10) / 10,
+          co2: Math.round(co2 * 10) / 10
+        })
+        setTotalWasteWeight(totalWeight)
+
       } catch (error) {
-        console.error('Error fetching user data and rewards:', error)
+        console.error('Error fetching rewards data:', error)
         toast.error('Failed to load rewards data. Please try again.')
       } finally {
         setLoading(false)
       }
     }
 
-    fetchUserDataAndRewards()
-  }, [])
+    fetchRewardsData()
+  }, [user])
 
   const handleRedeemReward = async (rewardId: number) => {
     if (!user) {

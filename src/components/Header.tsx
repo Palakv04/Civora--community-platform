@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { createUser, getUnreadNotifications, markNotificationAsRead, getUserByEmail, getUserBalance } from "@/utils/db/actions"
 import { toast } from "react-hot-toast"
+import ThemeToggle from "@/app/ThemeToggle"
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -152,12 +153,15 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
             </div>
           )}
 
-          <div className="flex items-center">
+          <div className="flex items-center gap-2">
             {isMobile && (
-              <Button variant="ghost" size="icon" className="mr-2 text-slate-300">
+              <Button variant="ghost" size="icon" className="text-slate-300">
                 <Search className="h-5 w-5" />
               </Button>
             )}
+
+            {/* Theme Toggle */}
+            <ThemeToggle />
 
             {/* Notifications */}
             <DropdownMenu>

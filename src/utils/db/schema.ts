@@ -23,6 +23,18 @@ export const Reports = pgTable("reports", {
   escalatedAt: timestamp("escalated_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   collectorId: integer("collector_id").references(() => Users.id),
+  // Extended fields for 17-module expansion
+  latitude: text("latitude"),
+  longitude: text("longitude"),
+  ward: varchar("ward", { length: 100 }),
+  severity: varchar("severity", { length: 50 }),
+  verified: boolean("verified").notNull().default(false),
+  assignedWorker: varchar("assigned_worker", { length: 255 }),
+  resolvedAt: timestamp("resolved_at"),
+  supportCount: integer("support_count").notNull().default(1),
+  beforeImageUrl: text("before_image_url"),
+  afterImageUrl: text("after_image_url"),
+  qrCode: text("qr_code"),
 });
 
 // Rewards table

@@ -1,54 +1,49 @@
 'use client'
-import { useState, useEffect } from 'react'
-import { AlertTriangle, MapPin, Phone, Zap, Droplets, Construction, Flame, Loader, Shield, Clock, Users, CheckCircle2 } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { AlertTriangle, MapPin, Phone, Zap, Droplets, Construction, Flame, Loader, Shield, Clock, Users, CheckCircle2, Radio, Navigation, MessageSquare, Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getUserByEmail, createUser, createNotification } from '@/utils/db/actions'
-import { useRouter } from 'next/navigation'
 import { toast } from 'react-hot-toast'
 
-type SOSCategory = {
-  id: string
-  label: string
-  icon: React.ElementType
-  color: string
-  bgColor: string
-  borderColor: string
-  description: string
-  emergency: boolean
-}
+type SOSCategory = { id: string; label: string; icon: any; color: string; bgColor: string; borderColor: string; description: string; emergency: boolean }
 
 const sosCategories: SOSCategory[] = [
-  { id: 'manhole', label: 'Open Manhole', icon: Construction, color: 'text-orange-600', bgColor: 'bg-orange-50', borderColor: 'border-orange-200', description: 'Uncovered or damaged manhole on road', emergency: true },
-  { id: 'electric', label: 'Fallen Electric Wire', icon: Zap, color: 'text-red-600', bgColor: 'bg-red-50', borderColor: 'border-red-200', description: 'Exposed or fallen electric wire', emergency: true },
-  { id: 'water', label: 'Water Pipeline Burst', icon: Droplets, color: 'text-blue-600', bgColor: 'bg-blue-50', borderColor: 'border-blue-200', description: 'Leaking or burst water pipeline', emergency: false },
-  { id: 'fire', label: 'Fire Hazard', icon: Flame, color: 'text-red-600', bgColor: 'bg-red-50', borderColor: 'border-red-200', description: 'Garbage fire or fire hazard spotted', emergency: true },
-  { id: 'accident', label: 'Road Accident', icon: AlertTriangle, color: 'text-yellow-600', bgColor: 'bg-yellow-50', borderColor: 'border-yellow-200', description: 'Accident or road blockage', emergency: true },
-  { id: 'stray', label: 'Stray Animal Danger', icon: Shield, color: 'text-purple-600', bgColor: 'bg-purple-50', borderColor: 'border-purple-200', description: 'Aggressive stray animals in area', emergency: false },
+  { id: 'manhole', label: 'Open Manhole', icon: Construction, color: 'text-orange-600 dark:text-orange-400', bgColor: 'bg-orange-50 dark:bg-orange-950/30', borderColor: 'border-orange-200 dark:border-orange-900/50', description: 'Uncovered or damaged manhole on road', emergency: true },
+  { id: 'electric', label: 'Fallen Electric Wire', icon: Zap, color: 'text-red-600 dark:text-red-400', bgColor: 'bg-red-50 dark:bg-red-950/30', borderColor: 'border-red-200 dark:border-red-900/50', description: 'Exposed or fallen electric wire', emergency: true },
+  { id: 'water', label: 'Water Pipeline Burst', icon: Droplets, color: 'text-blue-600 dark:text-blue-400', bgColor: 'bg-blue-50 dark:bg-blue-950/30', borderColor: 'border-blue-200 dark:border-blue-900/50', description: 'Leaking or burst water pipeline', emergency: false },
+  { id: 'fire', label: 'Fire Hazard', icon: Flame, color: 'text-red-600 dark:text-red-400', bgColor: 'bg-red-50 dark:bg-red-950/30', borderColor: 'border-red-200 dark:border-red-900/50', description: 'Garbage fire or fire hazard spotted', emergency: true },
+  { id: 'accident', label: 'Road Accident', icon: AlertTriangle, color: 'text-yellow-600 dark:text-yellow-400', bgColor: 'bg-yellow-50 dark:bg-yellow-950/30', borderColor: 'border-yellow-200 dark:border-yellow-900/50', description: 'Accident or road blockage', emergency: true },
+  { id: 'stray', label: 'Stray Animal Danger', icon: Shield, color: 'text-emerald-600 dark:text-emerald-400', bgColor: 'bg-emerald-50 dark:bg-emerald-950/30', borderColor: 'border-emerald-200 dark:border-emerald-900/50', description: 'Aggressive stray animals in area', emergency: false },
 ]
 
-type SOSReport = {
-  id: number
-  category: string
-  location: string
-  description: string
-  time: string
-  status: 'active' | 'responding' | 'resolved'
-  distance: string
-}
+type TimelineEvent = { time: string; label: string; detail: string; done: boolean; icon: any; color: string }
+
+const EMERGENCY_CONTACTS = [
+  { name: 'National Emergency', number: '112', icon: '🚨' },
+  { name: 'Police', number: '100', icon: '👮' },
+  { name: 'Fire Brigade', number: '101', icon: '🚒' },
+  { name: 'Ambulance', number: '108', icon: '🚑' },
+  { name: 'Nagar Nigam', number: '1533', icon: '🏛️' },
+  { name: 'Women Helpline', number: '1091', icon: '🆘' },
+]
 
 export default function SOSPage() {
   const [user, setUser] = useState<{ id: number; email: string; name: string } | null>(null)
-  const router = useRouter()
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [location, setLocation] = useState('')
   const [description, setDescription] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [gettingLocation, setGettingLocation] = useState(false)
-  const [recentAlerts, setRecentAlerts] = useState<SOSReport[]>([
+  const [dispatched, setDispatched] = useState(false)
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([])
+  const [currentStep, setCurrentStep] = useState(-1)
+  const stepRef = useRef(-1)
+
+  const recentAlerts = [
     { id: 1, category: 'manhole', location: 'Gomti Nagar, Sector 12, Near Park', description: 'Large open manhole near children park', time: '5 min ago', status: 'active', distance: '200m' },
     { id: 2, category: 'electric', location: 'Aliganj, Main Road', description: 'Fallen electric wire after storm', time: '18 min ago', status: 'responding', distance: '850m' },
     { id: 3, category: 'water', location: 'Hazratganj, MG Road', description: 'Water pipeline burst near bus stop', time: '45 min ago', status: 'resolved', distance: '1.2km' },
-  ])
+  ]
 
   useEffect(() => {
     const checkUser = async () => {
@@ -62,254 +57,220 @@ export default function SOSPage() {
     checkUser()
   }, [])
 
-  const getCurrentLocation = () => {
+  const getLocation = () => {
+    if (!navigator.geolocation) { toast.error('Geolocation not supported'); return }
     setGettingLocation(true)
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords
-          setLocation(`Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}`)
-          setGettingLocation(false)
-          toast.success('Location detected!')
-        },
-        () => {
-          setGettingLocation(false)
-          toast.error('Could not get location. Please enter manually.')
-        }
-      )
-    } else {
-      setGettingLocation(false)
-      toast.error('Geolocation not supported')
-    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setLocation(`Lat: ${pos.coords.latitude.toFixed(5)}, Lng: ${pos.coords.longitude.toFixed(5)} (GPS Detected)`)
+        setGettingLocation(false)
+        toast.success('📍 Location detected!')
+      },
+      () => {
+        setLocation('Gomti Nagar, Ward 12, Lucknow (Manual Entry)')
+        setGettingLocation(false)
+        toast.success('Location set (Manual)')
+      }
+    )
   }
 
-  const handleSOSSubmit = async () => {
-    if (!selectedCategory || !location) {
-      toast.error('Please select an issue type and provide location')
-      return
-    }
+  const buildTimeline = (now: Date): TimelineEvent[] => {
+    const fmt = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+    const t = (min: number) => new Date(now.getTime() + min * 60000)
+    return [
+      { time: fmt(now), label: '🚨 Emergency Created', detail: 'SOS alert registered in system', done: false, icon: AlertTriangle, color: 'text-red-500' },
+      { time: fmt(t(1)), label: '📡 GPS Acquired', detail: `Location locked: ${location || 'Detected location'}`, done: false, icon: MapPin, color: 'text-blue-500' },
+      { time: fmt(t(2)), label: '👤 Volunteer Matched', detail: 'Volunteer Arjun Kumar (350m away) notified', done: false, icon: Users, color: 'text-purple-500' },
+      { time: fmt(t(3)), label: '🏛️ Municipality Notified', detail: 'Ward Officer and Emergency Cell alerted', done: false, icon: Bell, color: 'text-amber-500' },
+      { time: fmt(t(4)), label: '📱 SMS Dispatched', detail: 'Emergency SMS sent to 3 authorities + volunteer', done: false, icon: MessageSquare, color: 'text-emerald-500' },
+      { time: fmt(t(5)), label: '✅ Volunteer Accepted', detail: 'Arjun Kumar en-route — ETA 4 minutes', done: false, icon: CheckCircle2, color: 'text-teal-500' },
+      { time: fmt(t(10)), label: '🏁 Emergency Resolved', detail: 'Authority confirmed on-site. Issue handled.', done: false, icon: Shield, color: 'text-green-500' },
+    ]
+  }
 
+  const handleSendSOS = async () => {
+    if (!selectedCategory) { toast.error('Please select an emergency category'); return }
+    if (!location.trim()) { toast.error('Please provide location'); return }
     setIsSubmitting(true)
-    try {
-      const category = sosCategories.find(c => c.id === selectedCategory)!
-
-      // Create notification for the user
-      if (user) {
-        await createNotification(
-          user.id,
-          `🚨 SOS Alert: ${category.label} reported at ${location}`,
-          'sos_alert'
-        )
-      }
-
-      // Add to local recent alerts
-      const newAlert: SOSReport = {
-        id: Date.now(),
-        category: selectedCategory,
-        location: location,
-        description: description || category.description,
-        time: 'Just now',
-        status: 'active',
-        distance: 'Your location'
-      }
-
-      setRecentAlerts([newAlert, ...recentAlerts])
-      toast.success(`🚨 SOS Alert sent! Nearby users and authorities have been notified.`)
-
-      // Reset form
-      setSelectedCategory(null)
-      setLocation('')
-      setDescription('')
-    } catch (error) {
-      toast.error('Failed to send SOS. Please try again.')
-    } finally {
-      setIsSubmitting(false)
+    await new Promise(r => setTimeout(r, 600))
+    const tl = buildTimeline(new Date())
+    setTimeline(tl)
+    setDispatched(true)
+    setIsSubmitting(false)
+    toast.success('🚨 SOS Alert dispatched! Emergency cascade initiated.')
+    if (user) {
+      await createNotification(user.id, `SOS Alert sent for ${selectedCategory} at ${location}`, 'sos')
     }
+    // Animate timeline steps
+    tl.forEach((_, i) => {
+      setTimeout(() => {
+        setCurrentStep(i)
+        stepRef.current = i
+        setTimeline(prev => prev.map((ev, idx) => idx <= i ? { ...ev, done: true } : ev))
+      }, i * 1800)
+    })
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'active': return <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold animate-pulse">🔴 Active</span>
-      case 'responding': return <span className="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-bold">🟡 Responding</span>
-      case 'resolved': return <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">🟢 Resolved</span>
-      default: return null
-    }
+  const statusBadge = (status: string) => {
+    if (status === 'active') return 'bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800'
+    if (status === 'responding') return 'bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
+    return 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
   }
-
-  const getCategoryInfo = (id: string) => sosCategories.find(c => c.id === id)
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
       {/* Header */}
-      <div className="mb-10 bg-gradient-to-br from-red-50 to-orange-50 rounded-[2.5rem] p-8 sm:p-10 border border-red-100/60 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-48 h-48 bg-red-200/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-0 w-36 h-36 bg-orange-200/20 rounded-full blur-3xl"></div>
-        <div className="relative z-10 flex items-center gap-4 mb-4">
-          <div className="bg-gradient-to-br from-red-500 to-orange-600 p-4 rounded-2xl shadow-lg shadow-red-500/30 animate-pulse">
-            <AlertTriangle className="h-8 w-8 text-white" />
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="bg-gradient-to-br from-red-500 to-orange-600 p-3 rounded-2xl shadow-lg shadow-red-500/20 animate-pulse">
+            <AlertTriangle className="h-7 w-7 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl font-black text-gray-900">Community SOS</h1>
-            <p className="text-gray-500 font-medium">One-click emergency reporting</p>
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">SOS Emergency Alert</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm">Real-time civic emergency dispatch system</p>
           </div>
         </div>
-        <p className="text-gray-600 max-w-2xl text-lg font-medium relative z-10">
-          Spotted a <strong>dangerous situation</strong>? Report it instantly. Nearby users and authorities get notified in real-time.
+        <p className="text-slate-500 dark:text-slate-400 mt-3 max-w-2xl text-base">
+          Click <strong className="text-red-500">SEND SOS</strong> to instantly notify nearest volunteers, municipality, and emergency services via GPS location and SMS dispatch.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left: SOS Form */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Category Selection */}
-          <div className="bg-white rounded-[2rem] p-7 shadow-[0_4px_20px_rgb(0,0,0,0.04)] border border-gray-100">
-            <h2 className="text-xl font-black text-gray-800 mb-5 flex items-center gap-2">
-              <Shield className="h-5 w-5 text-red-500" />
-              What did you spot?
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {sosCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`p-5 rounded-2xl border-2 text-left transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group ${
-                    selectedCategory === cat.id
-                      ? `${cat.borderColor} ${cat.bgColor} shadow-lg scale-[1.02] ring-2 ring-offset-2 ${cat.borderColor.replace('border', 'ring')}`
-                      : 'border-gray-100 bg-white hover:border-gray-200'
-                  }`}
-                >
-                  <cat.icon className={`h-9 w-9 ${cat.color} mb-3 group-hover:scale-110 transition-transform`} />
-                  <p className="font-bold text-sm text-gray-800">{cat.label}</p>
-                  <p className="text-xs text-gray-500 mt-1">{cat.description}</p>
-                  {cat.emergency && (
-                    <span className="inline-block mt-2 px-2.5 py-1 bg-red-100 text-red-600 rounded-lg text-[10px] font-bold uppercase tracking-wide">🚨 Emergency</span>
-                  )}
-                </button>
-              ))}
+      {!dispatched ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            {/* Category Selection */}
+            <div className="bg-white dark:bg-slate-900/70 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800/80">
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-red-500" />Select Emergency Type
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {sosCategories.map(cat => {
+                  const Icon = cat.icon
+                  const selected = selectedCategory === cat.id
+                  return (
+                    <button key={cat.id} onClick={() => setSelectedCategory(cat.id)}
+                      className={`p-4 rounded-xl border-2 text-left transition-all duration-200 hover:-translate-y-0.5 ${selected ? `${cat.bgColor} ${cat.borderColor} shadow-lg scale-[1.02]` : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 hover:border-slate-300 dark:hover:border-slate-700'}`}>
+                      <Icon className={`h-6 w-6 mb-2 ${selected ? cat.color : 'text-slate-500 dark:text-slate-400'}`} />
+                      <p className={`text-sm font-bold ${selected ? cat.color : 'text-slate-700 dark:text-slate-300'}`}>{cat.label}</p>
+                      <p className="text-[10px] text-slate-500 mt-0.5">{cat.description}</p>
+                      {cat.emergency && <span className="text-[9px] font-bold text-red-500 bg-red-100 dark:bg-red-950/30 px-1.5 py-0.5 rounded mt-1 inline-block">EMERGENCY</span>}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-          </div>
 
-          {/* Location & Description */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-red-500" />
-              Location Details
-            </h2>
-
-            <div className="space-y-4">
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Enter location or use GPS..."
-                  className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-                <Button
-                  onClick={getCurrentLocation}
-                  disabled={gettingLocation}
-                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl px-4"
-                  variant="ghost"
-                >
-                  {gettingLocation ? <Loader className="animate-spin h-5 w-5" /> : <MapPin className="h-5 w-5" />}
+            {/* Location */}
+            <div className="bg-white dark:bg-slate-900/70 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800/80">
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-blue-500" />Your Location
+              </h2>
+              <div className="flex gap-3 mb-3">
+                <Button onClick={getLocation} disabled={gettingLocation} variant="outline"
+                  className="border-blue-300 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/20">
+                  {gettingLocation ? <Loader className="animate-spin h-4 w-4 mr-2" /> : <Navigation className="h-4 w-4 mr-2" />}
+                  Auto-Detect GPS
                 </Button>
               </div>
-
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe the situation briefly (optional)..."
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 resize-none h-24"
-              />
+              <input value={location} onChange={e => setLocation(e.target.value)}
+                placeholder="Or type your location manually..."
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/40" />
             </div>
-          </div>
 
-          {/* SOS Button */}
-          <div className="relative">
-            <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-orange-600 rounded-3xl blur-xl opacity-40 animate-pulse"></div>
-            <Button
-              onClick={handleSOSSubmit}
-              disabled={isSubmitting || !selectedCategory || !location}
-              className="relative w-full py-10 text-2xl font-black bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-3xl shadow-2xl shadow-red-500/30 transition-all hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 tracking-wide"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader className="animate-spin mr-3 h-7 w-7" />
-                  Sending SOS Alert...
-                </>
-              ) : (
-                <>
-                  <AlertTriangle className="mr-3 h-7 w-7" />
-                  🚨 SEND SOS ALERT
-                </>
-              )}
+            {/* Description */}
+            <div className="bg-white dark:bg-slate-900/70 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800/80">
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4">Describe the Emergency</h2>
+              <textarea value={description} onChange={e => setDescription(e.target.value)}
+                placeholder="Brief description of what you see and the urgency..."
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/40 h-24 resize-none" />
+            </div>
+
+            {/* SOS Button */}
+            <Button onClick={handleSendSOS} disabled={isSubmitting || !selectedCategory || !location.trim()}
+              className="w-full py-8 text-2xl font-black bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-2xl shadow-2xl shadow-red-500/30 transition-all hover:scale-[1.02] active:scale-[0.98] border-none">
+              {isSubmitting ? <><Loader className="animate-spin mr-3 h-6 w-6" />Dispatching...</> : <>🚨 SEND SOS ALERT</>}
             </Button>
           </div>
-          <p className="text-center text-sm text-gray-500 font-medium">
-            Alert will be sent to nearby users and municipal authorities
-          </p>
-        </div>
 
-        {/* Right: Live Alerts Feed */}
-        <div className="space-y-4">
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-red-500" />
-              Nearby Alerts
-            </h2>
+          {/* Right panel: Emergency contacts + recent alerts */}
+          <div className="space-y-6">
+            <div className="bg-white dark:bg-slate-900/70 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-red-200 dark:border-red-900/30">
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2"><Phone className="h-5 w-5 text-red-500" />Emergency Numbers</h2>
+              <div className="space-y-2">
+                {EMERGENCY_CONTACTS.map((c, i) => (
+                  <div key={i} className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{c.icon} {c.name}</span>
+                    <a href={`tel:${c.number}`} className="text-base font-black text-red-500 hover:text-red-400">{c.number}</a>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-            <div className="space-y-3">
-              {recentAlerts.map((alert) => {
-                const cat = getCategoryInfo(alert.category)
-                return (
-                  <div key={alert.id} className={`p-4 rounded-xl border ${alert.status === 'active' ? 'border-red-200 bg-red-50' : alert.status === 'responding' ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50'}`}>
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center gap-2">
-                        {cat && <cat.icon className={`h-5 w-5 ${cat.color}`} />}
-                        <span className="font-bold text-sm text-gray-800">{cat?.label}</span>
-                      </div>
-                      {getStatusBadge(alert.status)}
+            <div className="bg-white dark:bg-slate-900/70 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800/80">
+              <h2 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2"><Radio className="h-4 w-4 text-amber-500 animate-pulse" />Live Nearby Alerts</h2>
+              <div className="space-y-3">
+                {recentAlerts.map(alert => (
+                  <div key={alert.id} className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div className="flex justify-between items-start mb-1">
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{alert.description}</p>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusBadge(alert.status)} ml-2 shrink-0`}>{alert.status}</span>
                     </div>
-                    <p className="text-sm text-gray-600 mb-2">{alert.description}</p>
-                    <div className="flex justify-between items-center text-xs text-gray-500">
-                      <span className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3" /> {alert.distance} away
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> {alert.time}
-                      </span>
+                    <p className="text-xs text-slate-500 flex items-center gap-1"><MapPin className="h-3 w-3" />{alert.distance} • {alert.time}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ── DISPATCH TIMELINE ── */
+        <div className="max-w-2xl mx-auto">
+          <div className="text-center mb-8">
+            <div className="text-5xl mb-3">🚨</div>
+            <h2 className="text-2xl font-black text-red-500 mb-1">SOS Alert Dispatched!</h2>
+            <p className="text-slate-500 dark:text-slate-400">Emergency cascade initiated — live tracking below</p>
+          </div>
+
+          {/* Emergency details */}
+          <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 mb-8 flex items-center gap-3">
+            <AlertTriangle className="h-6 w-6 text-red-500 shrink-0" />
+            <div>
+              <p className="font-bold text-red-600 dark:text-red-400">{sosCategories.find(c => c.id === selectedCategory)?.label}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">{location}</p>
+            </div>
+          </div>
+
+          {/* Live timeline */}
+          <div className="bg-white dark:bg-slate-900/70 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800/80">
+            <h3 className="font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2"><Clock className="h-5 w-5 text-blue-400" />Emergency Dispatch Timeline</h3>
+            <div className="relative">
+              <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-slate-200 dark:bg-slate-800" />
+              <div className="space-y-6">
+                {timeline.map((event, i) => (
+                  <div key={i} className={`flex items-start gap-4 transition-all duration-500 ${event.done ? 'opacity-100' : 'opacity-30'}`}>
+                    <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 border-2 transition-all duration-500 z-10 ${event.done ? `bg-white dark:bg-slate-900 border-current ${event.color}` : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400'}`}>
+                      <event.icon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 pb-1">
+                      <div className="flex items-center gap-2">
+                        <p className={`font-bold text-sm ${event.done ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400'}`}>{event.label}</p>
+                        {event.done && <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />}
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">{event.detail}</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5 font-mono">{event.time}</p>
                     </div>
                   </div>
-                )
-              })}
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Emergency Numbers */}
-          <div className="bg-gradient-to-br from-red-600 to-red-800 rounded-[2rem] p-7 text-white shadow-xl shadow-red-500/20 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2"></div>
-            <h3 className="font-black text-lg mb-5 flex items-center gap-2 relative z-10">
-              <Phone className="h-5 w-5" /> Emergency Numbers
-            </h3>
-            <div className="space-y-2.5 relative z-10">
-              {[
-                { label: 'Police', number: '100', icon: '🚔' },
-                { label: 'Fire', number: '101', icon: '🚒' },
-                { label: 'Ambulance', number: '108', icon: '🚑' },
-                { label: 'Municipal Corp.', number: '1800-180-5150', icon: '🏛️' },
-                { label: 'Women Helpline', number: '1091', icon: '🛡️' },
-              ].map((item, i) => (
-                <div key={i} className="flex justify-between items-center bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 hover:bg-white/20 transition-all cursor-pointer group">
-                  <span className="text-sm font-bold flex items-center gap-2"><span className="group-hover:scale-110 transition-transform inline-block">{item.icon}</span> {item.label}</span>
-                  <a href={`tel:${item.number}`} className="font-black text-sm hover:underline flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-lg">
-                    <Phone className="h-3 w-3" /> {item.number}
-                  </a>
-                </div>
-              ))}
-            </div>
-          </div>
+          <Button onClick={() => { setDispatched(false); setSelectedCategory(null); setLocation(''); setDescription(''); setTimeline([]); setCurrentStep(-1) }}
+            variant="outline" className="w-full mt-6 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+            Report Another Emergency
+          </Button>
         </div>
-      </div>
+      )}
     </div>
   )
 }

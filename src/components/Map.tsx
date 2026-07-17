@@ -27,14 +27,18 @@ const STATUS_LABEL = {
   completed: 'Completed',
 }
 
+import { useTheme } from '@/context/ThemeContext'
+
 interface MapProps {
   height?: string
   reports?: any[]
 }
 
 export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
+  const { theme } = useTheme()
   const mapRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<any>(null)
+  const tileLayerRef = useRef<any>(null)
   const searchResultLayerRef = useRef<any>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -43,6 +47,15 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const suggestTimeoutRef = useRef<any>(null)
   const [viewMode, setViewMode] = useState<'markers' | 'heatmap'>('markers')
+
+  /* ── Listen for Theme Changes and update map style ──────────────────── */
+  useEffect(() => {
+    if (!tileLayerRef.current) return
+    const url = theme === 'dark'
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+    tileLayerRef.current.setUrl(url)
+  }, [theme])
 
   /* ── Initialize Leaflet map ──────────────────────────────────── */
   useEffect(() => {
@@ -75,11 +88,16 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
         zoomControl: true,
       })
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      const initialUrl = theme === 'dark'
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+
+      const tileLayer = L.tileLayer(initialUrl, {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
         maxZoom: 19,
       }).addTo(map)
 
+      tileLayerRef.current = tileLayer
       mapInstanceRef.current = map
 
       window.L = L
@@ -98,6 +116,7 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove()
         mapInstanceRef.current = null
+        tileLayerRef.current = null
       }
     }
   }, [])
@@ -162,8 +181,8 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
 
     const statusText = STATUS_LABEL[spot.status as string] || spot.status || `${spot.severity} severity`
     circle.bindPopup(`
-      <div style="font-family:'Inter',sans-serif;min-width:180px;max-width:240px;color:#f8fafc">
-        <div style="font-weight:800;font-size:14px;color:#ffffff;margin-bottom:6px;line-height:1.3">${spot.label}</div>
+      <div class="map-popup-container">
+        <div class="map-popup-title">${spot.label}</div>
         <div style="margin-bottom:8px">
           <span style="
             display:inline-block;background:${color}20;color:${color};
@@ -171,12 +190,12 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
             padding:2px 10px;font-size:11px;font-weight:700;text-transform:capitalize;
           ">${statusText}</span>
         </div>
-        <div style="font-size:12px;color:#cbd5e1;margin-bottom:4px">📋 <strong style="color:#ffffff">Type:</strong> ${spot.type}</div>
+        <div class="map-popup-item">📋 <strong>Type:</strong> ${spot.type}</div>
         ${spot.reports
-          ? `<div style="font-size:12px;color:#cbd5e1">📊 <strong style="color:#ffffff">${spot.reports} reports filed</strong></div>`
-          : `<div style="font-size:12px;color:#cbd5e1">⚖️ <strong style="color:#ffffff">Amount:</strong> ${spot.amount || 'N/A'}</div>`
+          ? `<div class="map-popup-item">📊 <strong>${spot.reports} reports filed</strong></div>`
+          : `<div class="map-popup-item">⚖️ <strong>Amount:</strong> ${spot.amount || 'N/A'}</div>`
         }
-        ${spot.isNew ? `<div style="margin-top:8px;padding:4px 8px;background:rgba(22,163,74,0.2);border:1px solid rgba(22,163,74,0.4);border-radius:8px;font-size:11px;font-weight:700;color:#4ade80">✅ Live Report</div>` : ''}
+        ${spot.isNew ? `<div class="map-popup-badge">✅ Live Report</div>` : ''}
       </div>
     `, { maxWidth: 260 })
   }

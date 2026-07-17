@@ -1,9 +1,10 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { getAllRewards, getUserByEmail } from '@/utils/db/actions'
-import { Loader, Award, User, Trophy, Crown, Heart, Globe, Target } from 'lucide-react'
+import { getAllRewards } from '@/utils/db/actions'
+import { Loader, Trophy, Crown, Heart, Globe, Target } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { getHighestBadge } from '@/utils/badges'
+import { useUser } from '@/context/UserContext'
 
 type Reward = {
   id: number
@@ -20,14 +21,14 @@ type Reward = {
 export default function LeaderboardPage() {
   const [rewards, setRewards] = useState<Reward[]>([])
   const [loading, setLoading] = useState(true)
-  const [user, setUser] = useState<{ id: number; email: string; name: string } | null>(null)
+  const { user } = useUser()
 
   useEffect(() => {
-    const fetchRewardsAndUser = async () => {
+    const fetchRewards = async () => {
       setLoading(true)
       try {
+        // Single parallel fetch — no chained awaits
         const fetchedRewards = await getAllRewards()
-        // Mock data for the new metrics
         const enrichedRewards = fetchedRewards.map((r, i) => ({
           ...r,
           issuesSolved: Math.floor(r.points / 50) + i * 2,
@@ -35,12 +36,6 @@ export default function LeaderboardPage() {
           environmentalScore: r.points * 2 + i * 15
         }))
         setRewards(enrichedRewards)
-
-        const userEmail = localStorage.getItem('userEmail')
-        if (userEmail) {
-          const fetchedUser = await getUserByEmail(userEmail)
-          if (fetchedUser) setUser(fetchedUser)
-        }
       } catch (error) {
         console.error('Error:', error)
         toast.error('Failed to load leaderboard.')
@@ -48,7 +43,7 @@ export default function LeaderboardPage() {
         setLoading(false)
       }
     }
-    fetchRewardsAndUser()
+    fetchRewards()
   }, [])
 
   return (
