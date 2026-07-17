@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { usePathname } from 'next/navigation'
 import { Button } from "@/components/ui/button"
-import { MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, AlertTriangle, BookOpen, Bot, Leaf } from "lucide-react"
+import { MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, AlertTriangle, BookOpen, Bot, Leaf, ClipboardList, Star, Shield } from "lucide-react"
 import { useUser } from "@/context/UserContext"
 
 const sidebarItems = [
@@ -13,9 +13,12 @@ const sidebarItems = [
   { href: "/exchange", icon: BookOpen, label: "Student Hub" },
   { href: "/report", icon: MapPin, label: "Report Waste" },
   { href: "/collect", icon: Trash, label: "Collect Waste" },
+  { href: "/complaints", icon: ClipboardList, label: "My Complaints" },
+  { href: "/volunteer/dashboard", icon: Star, label: "Volunteer" },
   { href: "/marketplace", icon: Store, label: "Marketplace" },
   { href: "/rewards", icon: Coins, label: "Rewards" },
   { href: "/leaderboard", icon: Medal, label: "Leaderboard" },
+  { href: "/admin/dashboard", icon: Shield, label: "Admin Panel" },
 ]
 
 interface SidebarProps {

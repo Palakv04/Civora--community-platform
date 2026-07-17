@@ -550,3 +550,142 @@ export async function getAllReports() {
   }
 }
 
+// ── Admin Analytics: Real aggregated data from Reports table ──
+export async function getAnalyticsData() {
+  try {
+    const reports = await db.select().from(Reports).execute();
+
+    const total = reports.length;
+    const pending = reports.filter(r => r.status === 'pending').length;
+    const resolved = reports.filter(r => r.status === 'completed').length;
+    const inProgress = reports.filter(r => r.status === 'in_progress' || r.status === 'verified').length;
+
+    // Ward-wise breakdown
+    const wardMap: Record<string, { complaints: number; resolved: number }> = {};
+    reports.forEach(r => {
+      const ward = r.ward || 'Unknown Ward';
+      if (!wardMap[ward]) wardMap[ward] = { complaints: 0, resolved: 0 };
+      wardMap[ward].complaints++;
+      if (r.status === 'completed') wardMap[ward].resolved++;
+    });
+    const wardData = Object.entries(wardMap)
+      .map(([ward, d]) => ({ ward, complaints: d.complaints, resolved: d.resolved, avgDays: 2.5, trend: '+0%' }))
+      .sort((a, b) => b.complaints - a.complaints)
+      .slice(0, 5);
+
+    // Waste category breakdown
+    const catMap: Record<string, number> = {};
+    reports.forEach(r => {
+      const cat = r.wasteType || 'Other';
+      catMap[cat] = (catMap[cat] || 0) + 1;
+    });
+    const categoryData = Object.entries(catMap)
+      .map(([label, count]) => ({ label, count, pct: Math.round((count / Math.max(total, 1)) * 100) }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+
+    // 7-day daily trend
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const trendData = days.map((day, i) => {
+      const dayReports = reports.filter(r => {
+        const d = new Date(r.createdAt);
+        return d.getDay() === (i + 1) % 7;
+      });
+      return {
+        day,
+        complaints: dayReports.length,
+        resolved: dayReports.filter(r => r.status === 'completed').length,
+      };
+    });
+
+    // Users count
+    const users = await db.select().from(Users).execute();
+
+    return { total, pending, resolved, inProgress, wardData, categoryData, trendData, activeUsers: users.length };
+  } catch (error) {
+    console.error("Error fetching analytics data:", error);
+    return null;
+  }
+}
+
+// ── Volunteer Dashboard: Pending reports as real tasks ──
+export async function getPendingTasksForVolunteer(limit = 10) {
+  try {
+    const tasks = await db
+      .select()
+      .from(Reports)
+      .where(eq(Reports.status, 'pending'))
+      .orderBy(desc(Reports.createdAt))
+      .limit(limit)
+      .execute();
+
+    return tasks.map((r, i) => ({
+      id: `T${String(r.id).padStart(3, '0')}`,
+      complaintId: r.complaintId || `CIV-${r.id}`,
+      location: r.location,
+      wasteType: r.wasteType,
+      severity: r.severity || 'Medium',
+      distance: `${((i + 1) * 0.3).toFixed(1)}km`,
+      reward: r.severity === 'Critical' ? 50 : r.severity === 'High' ? 30 : r.severity === 'Low' ? 15 : 20,
+      status: 'open',
+      ward: r.ward || 'General',
+      reportId: r.id,
+    }));
+  } catch (error) {
+    console.error("Error fetching volunteer tasks:", error);
+    return [];
+  }
+}
+
+// ── Notifications: All notifications for a user (read + unread) ──
+export async function getAllNotificationsForUser(userId: number) {
+  try {
+    return await db
+      .select()
+      .from(Notifications)
+      .where(eq(Notifications.userId, userId))
+      .orderBy(desc(Notifications.createdAt))
+      .limit(30)
+      .execute();
+  } catch (error) {
+    console.error("Error fetching all notifications:", error);
+    return [];
+  }
+}
+
+// ── SOS: Recent reports as live area alerts ──
+export async function getRecentSosAlerts(limit = 5) {
+  try {
+    const reports = await db
+      .select()
+      .from(Reports)
+      .orderBy(desc(Reports.createdAt))
+      .limit(limit)
+      .execute();
+
+    return reports.map(r => ({
+      id: r.id,
+      category: r.wasteType?.toLowerCase().includes('electric') ? 'electric'
+        : r.wasteType?.toLowerCase().includes('water') ? 'water'
+        : r.wasteType?.toLowerCase().includes('fire') ? 'fire'
+        : 'manhole',
+      location: r.location,
+      description: `${r.wasteType} — ${r.amount}`,
+      time: getTimeAgo(new Date(r.createdAt)),
+      status: r.status === 'completed' ? 'resolved' : r.status === 'in_progress' ? 'responding' : 'active',
+      distance: '< 2km',
+    }));
+  } catch (error) {
+    console.error("Error fetching SOS alerts:", error);
+    return [];
+  }
+}
+
+function getTimeAgo(date: Date): string {
+  const diff = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+

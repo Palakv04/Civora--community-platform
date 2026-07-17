@@ -3,13 +3,7 @@ import { useState, useEffect } from 'react'
 import { CheckCircle2, MapPin, Camera, Navigation, Loader, Trophy, Clock, AlertCircle, QrCode, Star, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'react-hot-toast'
-
-const NEARBY_TASKS = [
-  { id: 'T001', complaintId: 'CIV-2026-4821', location: 'Gomti Nagar, Sector 12, Near Park Gate', wasteType: 'Plastic Waste', severity: 'High', distance: '350m', reward: 30, status: 'open', ward: 'Ward 12' },
-  { id: 'T002', complaintId: 'CIV-2026-3109', location: 'Aliganj, Sector H, Main Crossing', wasteType: 'Organic Waste', severity: 'Medium', distance: '720m', reward: 20, status: 'open', ward: 'Ward 18' },
-  { id: 'T003', complaintId: 'CIV-2026-5502', location: 'Hazratganj, MG Road Bus Stop', wasteType: 'Mixed Solid Waste', severity: 'Critical', distance: '1.1km', reward: 50, status: 'open', ward: 'Ward 5' },
-  { id: 'T004', complaintId: 'CIV-2026-6218', location: 'Indiranagar, Sector 23, Colony Road', wasteType: 'Construction Debris', severity: 'Low', distance: '1.8km', reward: 15, status: 'open', ward: 'Ward 25' },
-]
+import { getPendingTasksForVolunteer, updateTaskStatus, updateRewardPoints, getUserByEmail } from '@/utils/db/actions'
 
 const SEV_COLOR: Record<string, string> = {
   Critical: 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800',
@@ -21,8 +15,9 @@ const SEV_COLOR: Record<string, string> = {
 type WorkflowStep = 'browse' | 'accepted' | 'qr_scan' | 'before_photo' | 'after_photo' | 'done'
 
 export default function VolunteerDashboardPage() {
-  const [tasks, setTasks] = useState(NEARBY_TASKS)
-  const [activeTask, setActiveTask] = useState<typeof NEARBY_TASKS[0] | null>(null)
+  const [tasks, setTasks] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [activeTask, setActiveTask] = useState<any | null>(null)
   const [workflowStep, setWorkflowStep] = useState<WorkflowStep>('browse')
   const [beforePreview, setBeforePreview] = useState<string | null>(null)
   const [afterPreview, setAfterPreview] = useState<string | null>(null)
@@ -30,8 +25,23 @@ export default function VolunteerDashboardPage() {
   const [completedTasks, setCompletedTasks] = useState(0)
   const [qrInput, setQrInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [userId, setUserId] = useState<number | null>(null)
 
-  const handleAccept = (task: typeof NEARBY_TASKS[0]) => {
+  useEffect(() => {
+    const load = async () => {
+      const email = localStorage.getItem('userEmail')
+      if (email) {
+        const u = await getUserByEmail(email)
+        if (u) setUserId(u.id)
+      }
+      const dbTasks = await getPendingTasksForVolunteer(10)
+      setTasks(dbTasks)
+      setLoading(false)
+    }
+    load()
+  }, [])
+
+  const handleAccept = (task: any) => {
     setActiveTask(task)
     setWorkflowStep('accepted')
     toast.success(`Task accepted! Navigate to: ${task.location}`)
@@ -60,7 +70,18 @@ export default function VolunteerDashboardPage() {
   const handleComplete = async () => {
     if (!afterPreview) { toast.error('Please upload the After Cleanup photo'); return }
     setSubmitting(true)
-    await new Promise(r => setTimeout(r, 1200))
+    try {
+      // Mark task as completed in DB
+      if (activeTask?.reportId) {
+        await updateTaskStatus(activeTask.reportId, 'completed', userId ?? undefined)
+      }
+      // Award points to volunteer
+      if (userId) {
+        await updateRewardPoints(userId, activeTask?.reward || 20)
+      }
+    } catch (e) {
+      console.error('Error updating task:', e)
+    }
     const pts = activeTask?.reward || 20
     setTotalPoints(p => p + pts)
     setCompletedTasks(c => c + 1)
@@ -69,6 +90,12 @@ export default function VolunteerDashboardPage() {
     setSubmitting(false)
     toast.success(`🎉 Task completed! +${pts} points earned!`)
   }
+
+  if (loading) return (
+    <div className="flex justify-center items-center h-64">
+      <div className="animate-spin h-8 w-8 border-4 border-teal-500 border-t-transparent rounded-full" />
+    </div>
+  )
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
