@@ -1,3 +1,5 @@
+"use server"
+
 import { db } from './dbConfig';
 import { Users, Reports, Rewards, CollectedWastes, Notifications, Transactions } from './schema';
 import { eq, sql, and, desc, ne } from 'drizzle-orm';
@@ -6,7 +8,7 @@ import { eq, sql, and, desc, ne } from 'drizzle-orm';
 const userCache = new Map<string, { data: any; ts: number }>();
 const CACHE_TTL = 60_000; // 60 seconds
 
-export function clearUserCache(email?: string) {
+export async function clearUserCache(email?: string) {
   if (email) userCache.delete(email);
   else userCache.clear();
 }

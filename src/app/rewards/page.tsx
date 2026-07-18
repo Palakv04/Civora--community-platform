@@ -165,19 +165,16 @@ export default function RewardsPage() {
 
   const refreshUserData = async () => {
     if (user) {
-      const fetchedUser = await getUserByEmail(user.email);
-      if (fetchedUser) {
-        const fetchedTransactions = await getRewardTransactions(fetchedUser.id);
-        setTransactions(fetchedTransactions as Transaction[]);
-        const fetchedRewards = await getAvailableRewards(fetchedUser.id);
-        setRewards(fetchedRewards.filter(r => r.cost > 0)); // Filter out rewards with 0 points
-        
-        // Recalculate balance
-        const calculatedBalance = fetchedTransactions.reduce((acc, transaction) => {
-          return transaction.type.startsWith('earned') ? acc + transaction.amount : acc - transaction.amount
-        }, 0)
-        setBalance(Math.max(calculatedBalance, 0)) // Ensure balance is never negative
-      }
+      const fetchedTransactions = await getRewardTransactions(user.id);
+      setTransactions(fetchedTransactions as Transaction[]);
+      const fetchedRewards = await getAvailableRewards(user.id);
+      setRewards(fetchedRewards.filter(r => r.cost > 0)); // Filter out rewards with 0 points
+      
+      // Recalculate balance
+      const calculatedBalance = fetchedTransactions.reduce((acc, transaction) => {
+        return transaction.type.startsWith('earned') ? acc + transaction.amount : acc - transaction.amount
+      }, 0)
+      setBalance(Math.max(calculatedBalance, 0)) // Ensure balance is never negative
     }
   }
 
