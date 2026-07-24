@@ -124,7 +124,7 @@ export async function updateRewardPoints(userId: number, pointsToAdd: number) {
   try {
     const [updatedReward] = await db
       .update(Rewards)
-      .set({ 
+      .set({
         points: sql`${Rewards.points} + ${pointsToAdd}`,
         updatedAt: new Date()
       })
@@ -280,7 +280,7 @@ export async function saveReward(userId: number, amount: number) {
       })
       .returning()
       .execute();
-    
+
     // Create a transaction for this reward
     await createTransaction(userId, 'earned_collect', amount, 'Points earned for collecting waste');
 
@@ -387,7 +387,7 @@ export async function getRewardTransactions(userId: number) {
 export async function getAvailableRewards(userId: number) {
   try {
     console.log('Fetching available rewards for user:', userId);
-    
+
     // Get user's total points
     const userTransactions = await getRewardTransactions(userId);
     const userPoints = userTransactions.reduce((total, transaction) => {
@@ -448,11 +448,11 @@ export async function createTransaction(userId: number, type: 'earned_report' | 
 export async function redeemReward(userId: number, rewardId: number) {
   try {
     const userReward = await getOrCreateReward(userId) as any;
-    
+
     if (rewardId === 0) {
       // Redeem all points
       const [updatedReward] = await db.update(Rewards)
-        .set({ 
+        .set({
           points: 0,
           updatedAt: new Date(),
         })
@@ -473,7 +473,7 @@ export async function redeemReward(userId: number, rewardId: number) {
       }
 
       const [updatedReward] = await db.update(Rewards)
-        .set({ 
+        .set({
           points: sql`${Rewards.points} - ${availableReward[0].points}`,
           updatedAt: new Date(),
         })
@@ -528,7 +528,7 @@ export async function updateComplaintStatus(reportId: number, complaintStatus: s
   try {
     const [updatedReport] = await db
       .update(Reports)
-      .set({ 
+      .set({
         complaintStatus,
         ...(complaintStatus === 'resolved' ? { status: 'completed' } : {}),
         ...(complaintStatus === 'in_progress' ? { status: 'verified' } : {})
@@ -669,8 +669,8 @@ export async function getRecentSosAlerts(limit = 5) {
       id: r.id,
       category: r.wasteType?.toLowerCase().includes('electric') ? 'electric'
         : r.wasteType?.toLowerCase().includes('water') ? 'water'
-        : r.wasteType?.toLowerCase().includes('fire') ? 'fire'
-        : 'manhole',
+          : r.wasteType?.toLowerCase().includes('fire') ? 'fire'
+            : 'manhole',
       location: r.location,
       description: `${r.wasteType} — ${r.amount}`,
       time: getTimeAgo(new Date(r.createdAt)),
