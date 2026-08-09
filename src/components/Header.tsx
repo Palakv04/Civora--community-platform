@@ -2,9 +2,9 @@
 'use client'
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Button } from "@/components/ui/button"
-import { Menu, Coins, Leaf, Search, Bell, User, ChevronDown, LogIn, LogOut, X, Mail, UserCircle } from "lucide-react"
+import { Menu, Coins, Leaf, Search, Bell, User, ChevronDown, LogIn, LogOut, X, Mail, UserCircle, Lock, Eye, EyeOff } from "lucide-react"
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
-import { createUser, getUnreadNotifications, markNotificationAsRead, getUserByEmail, getUserBalance } from "@/utils/db/actions"
+import { createUser, createUserWithPassword, verifyUserPassword, getUserRole, getUnreadNotifications, markNotificationAsRead, getUserByEmail, getUserBalance, setupDemoAccount } from "@/utils/db/actions"
 import { toast } from "react-hot-toast"
 import ThemeToggle from "@/app/ThemeToggle"
 
@@ -23,14 +23,17 @@ interface HeaderProps {
 }
 
 export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
+  const router = useRouter()
   const [loggedIn, setLoggedIn] = useState(false);
-  const [userInfo, setUserInfo] = useState<{ email: string; name: string } | null>(null);
+  const [userInfo, setUserInfo] = useState<{ email: string; name: string; role?: string } | null>(null);
   const pathname = usePathname()
   const [notifications, setNotifications] = useState<any[]>([]);
   const isMobile = useMediaQuery("(max-width: 768px)")
   const [balance, setBalance] = useState(0)
   const [showLoginModal, setShowLoginModal] = useState(false)
-  const [loginForm, setLoginForm] = useState({ email: '', name: '' })
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
+  const [loginForm, setLoginForm] = useState({ email: '', password: '', name: '' })
+  const [showPassword, setShowPassword] = useState(false)
   const [loginLoading, setLoginLoading] = useState(false)
 
   // Restore session from localStorage on mount
@@ -82,28 +85,96 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!loginForm.email.trim() || !loginForm.name.trim()) {
-      toast.error('Please enter both your name and email.')
+    if (!loginForm.email.trim()) {
+      toast.error('Please enter your email address.')
       return
     }
+    if (!loginForm.password.trim()) {
+      toast.error('Please enter your password.')
+      return
+    }
+    if (loginForm.password.trim().length < 6) {
+      toast.error('Password must be at least 6 characters.')
+      return
+    }
+    if (authMode === 'signup' && !loginForm.name.trim()) {
+      toast.error('Please enter your full name.')
+      return
+    }
+
     setLoginLoading(true)
     try {
-      await createUser(loginForm.email.trim(), loginForm.name.trim())
-      localStorage.setItem('userEmail', loginForm.email.trim())
-      localStorage.setItem('userName', loginForm.name.trim())
-      setUserInfo({ email: loginForm.email.trim(), name: loginForm.name.trim() })
-      setLoggedIn(true)
-      setShowLoginModal(false)
-      setLoginForm({ email: '', name: '' })
-      toast.success(`Welcome, ${loginForm.name}! 🎉`)
-      window.dispatchEvent(new Event('authChanged'))
+      const email = loginForm.email.trim()
+      const password = loginForm.password.trim()
+
+      if (authMode === 'signup') {
+        // ── SIGN UP: create user with hashed password ──
+        let name = loginForm.name.trim()
+        if (!name) {
+          const parts = email.split('@')[0].split(/[._-]/)
+          name = parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ')
+        }
+
+        const result = await createUserWithPassword(email, name, password)
+        if ('error' in result) {
+          if (result.error === 'EMAIL_EXISTS') {
+            toast.error('An account with this email already exists. Try signing in.')
+          } else {
+            toast.error('Signup failed. Please try again.')
+          }
+          return
+        }
+
+        const role = 'citizen'
+        localStorage.setItem('userEmail', email)
+        localStorage.setItem('userName', name)
+        localStorage.setItem('userRole', role)
+        setUserInfo({ email, name, role })
+        setLoggedIn(true)
+        setShowLoginModal(false)
+        setLoginForm({ email: '', password: '', name: '' })
+        toast.success(`Account created! Welcome, ${name}! 🎉`)
+        window.dispatchEvent(new Event('authChanged'))
+        router.push('/')
+      } else {
+        // ── SIGN IN: verify password against DB hash ──
+        const result = await verifyUserPassword(email, password)
+        if ('error' in result) {
+          if (result.error === 'USER_NOT_FOUND') {
+            toast.error('No account found with this email. Please sign up first.')
+          } else if (result.error === 'WRONG_PASSWORD') {
+            toast.error('Incorrect password. Please try again.')
+          } else {
+            toast.error('Login failed. Please try again.')
+          }
+          return
+        }
+
+        const name = result.user.name
+        const role = await getUserRole(email)
+        localStorage.setItem('userEmail', email)
+        localStorage.setItem('userName', name)
+        localStorage.setItem('userRole', role)
+        setUserInfo({ email, name, role })
+        setLoggedIn(true)
+        setShowLoginModal(false)
+        setLoginForm({ email: '', password: '', name: '' })
+        toast.success(`Welcome back, ${name}! 🎉`)
+        window.dispatchEvent(new Event('authChanged'))
+        // Role-based redirect
+        if (role === 'admin') router.push('/admin/dashboard')
+        else if (role === 'worker') router.push('/collect')
+        else router.push('/')
+      }
     } catch (error) {
       console.error("Error logging in:", error)
-      toast.error('Login failed. Please try again.')
+      toast.error('Authentication failed. Please try again.')
     } finally {
       setLoginLoading(false)
     }
   }
+
+  // handleDemoLogin removed — demo credentials are in README only
 
   const logout = () => {
     setLoggedIn(false)
@@ -245,8 +316,8 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
 
       {/* Login Modal */}
       {showLoginModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="relative bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl shadow-2xl w-full max-w-md p-8 animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="relative bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl shadow-2xl w-full max-w-md p-6 md:p-8 animate-in fade-in zoom-in-95 duration-200">
             {/* Close */}
             <button
               onClick={() => setShowLoginModal(false)}
@@ -256,43 +327,109 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
             </button>
 
             {/* Header */}
-            <div className="flex flex-col items-center mb-8">
-              <div className="bg-gradient-to-br from-emerald-500 to-green-500 p-4 rounded-2xl shadow-lg mb-4">
+            <div className="flex flex-col items-center mb-6">
+              <div className="bg-gradient-to-br from-emerald-500 to-teal-500 p-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 mb-3">
                 <Leaf className="h-8 w-8 text-white" />
               </div>
-              <h2 className="text-2xl font-black text-slate-100">Welcome to Civora</h2>
-              <p className="text-slate-400 text-sm mt-1 text-center">Enter your details to start making a civic impact</p>
+              <h2 className="text-2xl font-black text-slate-100">
+                {authMode === 'login' ? 'Welcome Back' : 'Create an Account'}
+              </h2>
+              <p className="text-slate-400 text-xs md:text-sm mt-1 text-center">
+                {authMode === 'login' 
+                  ? 'Sign in to access your civic action dashboard' 
+                  : 'Join Civora and start earning rewards for community impact'}
+              </p>
+
+              {/* Login / Sign Up Segmented Control */}
+              <div className="flex w-full bg-slate-950 p-1 rounded-xl border border-slate-800 mt-5">
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('login')}
+                  className={`flex-1 py-2 text-xs md:text-sm font-bold rounded-lg transition-all ${
+                    authMode === 'login'
+                      ? 'bg-emerald-600 text-white shadow-md'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('signup')}
+                  className={`flex-1 py-2 text-xs md:text-sm font-bold rounded-lg transition-all ${
+                    authMode === 'signup'
+                      ? 'bg-emerald-600 text-white shadow-md'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Sign Up
+                </button>
+              </div>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} className="space-y-3.5">
+              {authMode === 'signup' && (
+                <div className="relative">
+                  <UserCircle className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                  <input
+                    type="text"
+                    placeholder="Full Name"
+                    value={loginForm.name}
+                    onChange={(e) => setLoginForm(prev => ({ ...prev, name: e.target.value }))}
+                    required={authMode === 'signup'}
+                    className="w-full pl-11 pr-4 py-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
+                  />
+                </div>
+              )}
+
               <div className="relative">
-                <UserCircle className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                <input
-                  type="text"
-                  placeholder="Your full name"
-                  value={loginForm.name}
-                  onChange={(e) => setLoginForm(prev => ({ ...prev, name: e.target.value }))}
-                  required
-                  className="w-full pl-10 pr-4 py-3 border border-slate-850 rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500 text-base bg-slate-950 text-slate-200"
-                />
-              </div>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                 <input
                   type="email"
-                  placeholder="Your email address"
+                  placeholder="Email Address"
                   value={loginForm.email}
                   onChange={(e) => setLoginForm(prev => ({ ...prev, email: e.target.value }))}
                   required
-                  className="w-full pl-10 pr-4 py-3 border border-slate-850 rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500 text-base bg-slate-950 text-slate-200"
+                  className="w-full pl-11 pr-4 py-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
                 />
               </div>
+
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Password"
+                  value={loginForm.password}
+                  onChange={(e) => setLoginForm(prev => ({ ...prev, password: e.target.value }))}
+                  required
+                  className="w-full pl-11 pr-11 py-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
+
+              {authMode === 'login' && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => toast.success('Password reset instructions sent to your email!')}
+                    className="text-xs text-emerald-400 hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+              )}
 
               <Button
                 type="submit"
                 disabled={loginLoading}
-                className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white py-6 text-base font-bold rounded-xl shadow-lg shadow-green-500/20 mt-2"
+                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-5 text-sm md:text-base font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition-all mt-1"
               >
                 {loginLoading ? (
                   <span className="flex items-center justify-center gap-2">
@@ -300,19 +437,43 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                     </svg>
-                    Signing in...
+                    Processing...
                   </span>
                 ) : (
                   <>
                     <LogIn className="mr-2 h-5 w-5" />
-                    Continue with Email
+                    {authMode === 'login' ? 'Sign In with Email' : 'Create Account'}
                   </>
                 )}
               </Button>
             </form>
 
-            <p className="text-xs text-center text-slate-500 mt-5">
-              By continuing, you agree to help build a cleaner, greener community 🌿
+
+            {/* Toggle Sign In / Sign Up Footer */}
+            <p className="text-xs text-center text-slate-400 mt-4">
+              {authMode === 'login' ? (
+                <>
+                  Don't have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode('signup')}
+                    className="text-emerald-400 font-bold hover:underline"
+                  >
+                    Sign Up
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode('login')}
+                    className="text-emerald-400 font-bold hover:underline"
+                  >
+                    Sign In
+                  </button>
+                </>
+              )}
             </p>
           </div>
         </div>

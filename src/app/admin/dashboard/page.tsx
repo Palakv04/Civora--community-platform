@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Shield, CheckCircle2, XCircle, User, MapPin, Clock, BarChart3, AlertTriangle, Search, ChevronDown, Loader, Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getRecentReports, updateComplaintStatus, updateTaskStatus, createNotification } from '@/utils/db/actions'
@@ -22,6 +23,8 @@ const SEV_COLORS: Record<string, string> = {
 }
 
 export default function AdminDashboardPage() {
+  const router = useRouter()
+  const [accessChecked, setAccessChecked] = useState(false)
   const [reports, setReports] = useState(MOCK_REPORTS as any[])
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -29,6 +32,21 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState<number | null>(null)
 
   useEffect(() => {
+    // Role guard: only admin can access this page
+    const role = localStorage.getItem('userRole')
+    const email = localStorage.getItem('userEmail')
+    if (!email) {
+      toast.error('Please log in to access the admin dashboard.')
+      router.replace('/')
+      return
+    }
+    if (role !== 'admin') {
+      toast.error('Access denied. Admin only area.')
+      router.replace('/')
+      return
+    }
+    setAccessChecked(true)
+
     const load = async () => {
       try {
         const r = await getRecentReports(20)
@@ -37,6 +55,17 @@ export default function AdminDashboardPage() {
     }
     load()
   }, [])
+
+  if (!accessChecked) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-3">
+          <Shield className="h-10 w-10 text-slate-500 animate-pulse" />
+          <p className="text-slate-500 text-sm">Checking access...</p>
+        </div>
+      </div>
+    )
+  }
 
   const handleVerify = async (report: any) => {
     setLoading(report.id)

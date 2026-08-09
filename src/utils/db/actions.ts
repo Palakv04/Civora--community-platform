@@ -1,8 +1,9 @@
 "use server"
 
 import { db } from './dbConfig';
-import { Users, Reports, Rewards, CollectedWastes, Notifications, Transactions } from './schema';
+import { Users, Reports, Rewards, CollectedWastes, Notifications, Transactions, EmergencyReports } from './schema';
 import { eq, sql, and, desc, ne } from 'drizzle-orm';
+import { createHash, randomBytes } from 'crypto';
 
 // ── In-memory cache to reduce repeated DB round-trips ──
 const userCache = new Map<string, { data: any; ts: number }>();
@@ -13,6 +14,21 @@ export async function clearUserCache(email?: string) {
   else userCache.clear();
 }
 
+// ── Password hashing (SHA-256 + salt) ──
+function hashPassword(password: string, salt?: string): { hash: string; salt: string } {
+  const s = salt || randomBytes(16).toString('hex');
+  const hash = createHash('sha256').update(password + s).digest('hex');
+  return { hash: `${s}:${hash}`, salt: s };
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  const [salt, hash] = storedHash.split(':');
+  if (!salt || !hash) return false;
+  const computed = createHash('sha256').update(password + salt).digest('hex');
+  return computed === hash;
+}
+
+// Legacy createUser (no password — used by demo setup and backward compat)
 export async function createUser(email: string, name: string) {
   try {
     const [user] = await db.insert(Users).values({ email, name }).returning().execute();
@@ -22,6 +38,49 @@ export async function createUser(email: string, name: string) {
   } catch (error) {
     console.error("Error creating user:", error);
     return null;
+  }
+}
+
+// ── Real auth: signup with password ──
+export async function createUserWithPassword(email: string, name: string, password: string) {
+  try {
+    const existing = await getUserByEmail(email);
+    if (existing) return { error: 'EMAIL_EXISTS' as const };
+
+    const { hash } = hashPassword(password);
+    const [user] = await db.insert(Users).values({ email, name, passwordHash: hash }).returning().execute();
+    if (user) userCache.set(email, { data: user, ts: Date.now() });
+    return { user };
+  } catch (error) {
+    console.error("Error creating user with password:", error);
+    return { error: 'UNKNOWN' as const };
+  }
+}
+
+// ── Real auth: login with password ──
+export async function verifyUserPassword(email: string, password: string) {
+  try {
+    const [user] = await db.select().from(Users).where(eq(Users.email, email)).execute();
+    if (!user) return { error: 'USER_NOT_FOUND' as const };
+
+    // Users created before password system (no hash stored) — allow login but warn
+    if (!user.passwordHash) {
+      // Set password for legacy users on first login
+      const { hash } = hashPassword(password);
+      await db.update(Users).set({ passwordHash: hash }).where(eq(Users.id, user.id)).execute();
+      userCache.set(email, { data: { ...user, passwordHash: hash }, ts: Date.now() });
+      return { user };
+    }
+
+    if (!verifyPassword(password, user.passwordHash)) {
+      return { error: 'WRONG_PASSWORD' as const };
+    }
+
+    userCache.set(email, { data: user, ts: Date.now() });
+    return { user };
+  } catch (error) {
+    console.error("Error verifying password:", error);
+    return { error: 'UNKNOWN' as const };
   }
 }
 
@@ -38,6 +97,16 @@ export async function getUserByEmail(email: string) {
   } catch (error) {
     console.error("Error fetching user by email:", error);
     return null;
+  }
+}
+
+// Returns the role for a given user email — used for post-login routing
+export async function getUserRole(email: string): Promise<'citizen' | 'admin' | 'worker'> {
+  try {
+    const [user] = await db.select({ role: Users.role }).from(Users).where(eq(Users.email, email)).execute();
+    return (user?.role as 'citizen' | 'admin' | 'worker') || 'citizen';
+  } catch {
+    return 'citizen';
   }
 }
 
@@ -397,7 +466,7 @@ export async function getAvailableRewards(userId: number) {
     console.log('User total points:', userPoints);
 
     // Get available rewards from the database
-    const dbRewards = await db
+    let dbRewards = await db
       .select({
         id: Rewards.id,
         name: Rewards.name,
@@ -408,6 +477,45 @@ export async function getAvailableRewards(userId: number) {
       .from(Rewards)
       .where(eq(Rewards.isAvailable, true))
       .execute();
+
+    // Auto-seed default rewards if none exist
+    if (dbRewards.length === 0) {
+      await db.insert(Rewards).values([
+        {
+          name: "♻️ Eco Badge",
+          points: 500,
+          description: "Official Civora Eco Verified Badge",
+          collectionInfo: "Digital Eco Verified Badge",
+          isAvailable: true,
+        },
+        {
+          name: "🌱 Tree Plantation",
+          points: 1000,
+          description: "Plant a real tree in local reforestation drive",
+          collectionInfo: "Certificate & Tree Geotag",
+          isAvailable: true,
+        },
+        {
+          name: "🎁 Eco Kit",
+          points: 2000,
+          description: "Stainless Steel Bottle, Bamboo Toothbrush & Tote Bag",
+          collectionInfo: "Home Delivery",
+          isAvailable: true,
+        },
+      ]).execute();
+
+      dbRewards = await db
+        .select({
+          id: Rewards.id,
+          name: Rewards.name,
+          cost: Rewards.points,
+          description: Rewards.description,
+          collectionInfo: Rewards.collectionInfo,
+        })
+        .from(Rewards)
+        .where(eq(Rewards.isAvailable, true))
+        .execute();
+    }
 
     console.log('Rewards from database:', dbRewards);
 
@@ -691,3 +799,196 @@ function getTimeAgo(date: Date): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
+// ── Demo / Recruiter Account Setup ──
+export async function setupDemoAccount() {
+  try {
+    const demoEmail = "demo@civora.org";
+    const demoName = "Recruiter Demo";
+
+    // 1. Get or create user
+    let user = await getUserByEmail(demoEmail);
+    if (!user) {
+      user = await createUser(demoEmail, demoName);
+    }
+    if (!user) return null;
+
+    // 2. Ensure default available rewards exist
+    const existingRewards = await db
+      .select()
+      .from(Rewards)
+      .where(eq(Rewards.isAvailable, true))
+      .execute();
+
+    if (existingRewards.length === 0) {
+      await db.insert(Rewards).values([
+        {
+          name: "♻️ Eco Badge",
+          points: 500,
+          description: "Official Civora Eco Verified Badge",
+          collectionInfo: "Digital Eco Verified Badge",
+          isAvailable: true,
+        },
+        {
+          name: "🌱 Tree Plantation",
+          points: 1000,
+          description: "Plant a real tree in local reforestation drive",
+          collectionInfo: "Certificate & Tree Geotag",
+          isAvailable: true,
+        },
+        {
+          name: "🎁 Eco Kit",
+          points: 2000,
+          description: "Stainless Steel Bottle, Bamboo Toothbrush & Tote Bag",
+          collectionInfo: "Home Delivery",
+          isAvailable: true,
+        },
+      ]).execute();
+    }
+
+    // 3. Ensure demo user has transactions matching 2,450 XP balance
+    const transactions = await db
+      .select()
+      .from(Transactions)
+      .where(eq(Transactions.userId, user.id))
+      .execute();
+
+    if (transactions.length === 0) {
+      await createTransaction(user.id, 'earned_report', 2275, 'Demo Recruiter Welcome Bonus');
+      await createTransaction(user.id, 'earned_report', 50, 'Waste Report');
+      await createTransaction(user.id, 'earned_collect', 100, 'Waste Collection');
+      await createTransaction(user.id, 'earned_report', 25, 'Daily Challenge');
+    }
+
+    // 4. Seed sample reports for environmental impact stats
+    const userReports = await getReportsByUserId(user.id);
+    if (userReports.length === 0) {
+      await db.insert(Reports).values([
+        {
+          userId: user.id,
+          location: "Park Road, Sector 4",
+          wasteType: "Plastic & Bottles",
+          amount: "15 kg",
+          status: "completed",
+          complaintId: "CIV-2026-1042",
+          complaintStatus: "resolved",
+        },
+        {
+          userId: user.id,
+          location: "Main Market, Ward 12",
+          wasteType: "Paper & Cardboard",
+          amount: "20 kg",
+          status: "completed",
+          complaintId: "CIV-2026-1089",
+          complaintStatus: "resolved",
+        },
+        {
+          userId: user.id,
+          location: "Community Center",
+          wasteType: "E-Waste & Batteries",
+          amount: "5 kg",
+          status: "completed",
+          complaintId: "CIV-2026-1150",
+          complaintStatus: "resolved",
+        },
+      ]).execute();
+    }
+
+    return user;
+  } catch (error) {
+    console.error("Error setting up demo account:", error);
+    return null;
+  }
+}
+
+// ── Emergency Civic Reporting ────────────────────────────────────
+
+export async function createEmergencyReport(data: {
+  userId: number
+  hazardType: string
+  severity: string
+  location: string
+  latitude?: string
+  longitude?: string
+  photoUrl?: string
+  description?: string
+}) {
+  try {
+    const [report] = await db
+      .insert(EmergencyReports)
+      .values({
+        userId: data.userId,
+        hazardType: data.hazardType,
+        severity: data.severity,
+        location: data.location,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        photoUrl: data.photoUrl,
+        description: data.description,
+        status: 'reported',
+      })
+      .returning()
+      .execute()
+
+    await createNotification(
+      data.userId,
+      `Your emergency report for '${data.hazardType}' at ${data.location} has been submitted. Status: Reported.`,
+      'emergency'
+    )
+
+    return report
+  } catch (error) {
+    console.error('Error creating emergency report:', error)
+    return null
+  }
+}
+
+export async function getEmergencyReportsByUser(userId: number) {
+  try {
+    return await db
+      .select()
+      .from(EmergencyReports)
+      .where(eq(EmergencyReports.userId, userId))
+      .orderBy(desc(EmergencyReports.reportedAt))
+      .execute()
+  } catch (error) {
+    console.error('Error fetching emergency reports:', error)
+    return []
+  }
+}
+
+export async function getAllEmergencyReports() {
+  try {
+    return await db
+      .select()
+      .from(EmergencyReports)
+      .orderBy(desc(EmergencyReports.reportedAt))
+      .execute()
+  } catch (error) {
+    console.error('Error fetching all emergency reports:', error)
+    return []
+  }
+}
+
+export async function updateEmergencyReportStatus(
+  reportId: number,
+  status: 'reported' | 'high_priority' | 'assigned' | 'in_progress' | 'resolved',
+  assignedTo?: string
+) {
+  try {
+    const updateData: any = { status }
+    if (assignedTo) updateData.assignedTo = assignedTo
+    if (status === 'resolved') updateData.resolvedAt = new Date()
+
+    const [updated] = await db
+      .update(EmergencyReports)
+      .set(updateData)
+      .where(eq(EmergencyReports.id, reportId))
+      .returning()
+      .execute()
+
+    return updated
+  } catch (error) {
+    console.error('Error updating emergency report status:', error)
+    return null
+  }
+}

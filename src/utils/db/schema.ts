@@ -5,6 +5,8 @@ export const Users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   name: varchar("name", { length: 255 }).notNull(),
+  passwordHash: varchar("password_hash", { length: 255 }),
+  role: varchar("role", { length: 20 }).notNull().default("citizen"), // 'citizen' | 'admin' | 'worker'
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -78,4 +80,21 @@ export const Transactions = pgTable("transactions", {
   amount: integer("amount").notNull(),
   description: text("description").notNull(),
   date: timestamp("date").defaultNow().notNull(),
+});
+
+// Emergency Civic Reports table
+export const EmergencyReports = pgTable("emergency_reports", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => Users.id).notNull(),
+  hazardType: varchar("hazard_type", { length: 100 }).notNull(), // 'manhole' | 'electric' | 'water' | 'fire' | 'accident' | 'stray'
+  severity: varchar("severity", { length: 50 }).notNull().default("high"), // 'low' | 'medium' | 'high' | 'critical'
+  latitude: text("latitude"),
+  longitude: text("longitude"),
+  location: text("location").notNull(),
+  photoUrl: text("photo_url"),
+  description: text("description"),
+  status: varchar("status", { length: 50 }).notNull().default("reported"), // 'reported' | 'high_priority' | 'assigned' | 'in_progress' | 'resolved'
+  assignedTo: varchar("assigned_to", { length: 255 }),
+  reportedAt: timestamp("reported_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
 });

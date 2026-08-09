@@ -1,17 +1,15 @@
 import Link from "next/link"
 import { usePathname } from 'next/navigation'
 import { Button } from "@/components/ui/button"
-import { MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, AlertTriangle, BookOpen, Bot, Leaf, ClipboardList, Star, Shield } from "lucide-react"
+import { MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, AlertTriangle, BookOpen, Bot, ClipboardList, Star, Shield } from "lucide-react"
 import { useUser } from "@/context/UserContext"
 
 const sidebarItems = [
   { href: "/", icon: Home, label: "Home" },
+  { href: "/report", icon: MapPin, label: "Report Civic Issue" },
+  { href: "/sos", icon: AlertTriangle, label: "Emergency Reporting" },
   { href: "/assistant", icon: Bot, label: "AI Assistant" },
   { href: "/predictor", icon: Brain, label: "AI Predictor" },
-  { href: "/sos", icon: AlertTriangle, label: "SOS Button" },
-  { href: "/carbon-score", icon: Leaf, label: "Carbon Score" },
-  { href: "/exchange", icon: BookOpen, label: "Student Hub" },
-  { href: "/report", icon: MapPin, label: "Report Waste" },
   { href: "/collect", icon: Trash, label: "Collect Waste" },
   { href: "/complaints", icon: ClipboardList, label: "My Complaints" },
   { href: "/volunteer/dashboard", icon: Star, label: "Volunteer" },
@@ -51,10 +49,8 @@ export default function Sidebar({ open }: SidebarProps) {
         ))}
       </nav>
 
-      {/* Profile Card & Info Widget */}
-      <div className="p-4 border-t border-slate-800/80 bg-slate-950/20 space-y-4">
-        
-        {/* Settings button */}
+      {/* Settings */}
+      <div className="p-4 border-t border-slate-800/80 bg-slate-950/20">
         <Link href="/settings" passHref>
           <Button 
             variant={pathname === "/settings" ? "secondary" : "outline"}
@@ -68,30 +64,6 @@ export default function Sidebar({ open }: SidebarProps) {
             <span className="text-base">Settings</span>
           </Button>
         </Link>
-
-        {/* User profile */}
-        {user && (
-          <div className="flex items-center gap-3 px-1 py-1.5">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/10 shrink-0">
-              {user.name.charAt(0).toUpperCase()}
-            </div>
-            <div className="overflow-hidden">
-              <div className="font-bold text-slate-100 text-sm truncate">{user.name}</div>
-              <div className="text-xs text-slate-400 truncate">{user.email}</div>
-            </div>
-          </div>
-        )}
-
-        {/* Token Balance Widget */}
-        {user && (
-          <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-3.5 flex items-center justify-between text-xs hover:border-emerald-500/35 transition duration-200">
-            <div className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-emerald-400" />
-              <span className="font-semibold text-slate-400">Civora Tokens</span>
-            </div>
-            <span className="font-black text-emerald-400 text-sm">{balance}</span>
-          </div>
-        )}
       </div>
 
     </aside>

@@ -45,8 +45,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }, [user?.id])
 
   const refreshUser = useCallback(async () => {
-    const email = localStorage.getItem("userEmail")
-    const name = localStorage.getItem("userName")
+    let email = localStorage.getItem("userEmail")
+    let name = localStorage.getItem("userName")
+
     if (email) {
       setIsAuthenticated(true)
       try {
