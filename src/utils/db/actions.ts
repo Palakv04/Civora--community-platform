@@ -1165,38 +1165,6 @@ export async function seedRealisticComplaints(creatorUserId?: number) {
   }
 }
 
-// ── Idempotent Reward Distribution ──
-export async function awardRewardWithIdempotency(
-  userId: number,
-  referenceId: string | number,
-  points: number,
-  description: string,
-  type: 'earned_report' | 'earned_collect' = 'earned_report'
-) {
-  try {
-    const refTag = `[Ref: ${referenceId}]`;
-    // Check if user has already received rewards for this reference ID
-    const existingTransactions = await db
-      .select()
-      .from(Transactions)
-      .where(and(eq(Transactions.userId, userId), sql`${Transactions.description} LIKE ${`%${refTag}%`}`))
-      .execute();
-
-    if (existingTransactions.length > 0) {
-      return { success: false, reason: 'ALREADY_REWARDED', pointsGranted: 0 };
-    }
-
-    // Award points and record transaction
-    await updateRewardPoints(userId, points);
-    await createTransaction(userId, type, points, `${description} ${refTag}`);
-    await createNotification(userId, `🎉 You received +${points} points for: ${description}`, 'reward');
-
-    return { success: true, pointsGranted: points };
-  } catch (error) {
-    console.error("Error awarding reward with idempotency:", error);
-    return { success: false, reason: 'ERROR', pointsGranted: 0 };
-  }
-}
 
 // ── Emergency Civic Reporting ────────────────────────────────────
 
