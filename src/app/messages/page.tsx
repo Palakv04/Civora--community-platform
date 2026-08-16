@@ -1,6 +1,5 @@
-'use client'
+﻿'use client'
 import { useState, useEffect, useRef } from 'react'
-import { GoogleGenerativeAI } from '@google/generative-ai'
 import { Send, Loader2 } from 'lucide-react'
 
 type Message = {
@@ -14,11 +13,6 @@ export default function MessagesPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY
-    console.log('API Key:', API_KEY ? 'Present' : 'Missing')
-  }, [])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -35,35 +29,14 @@ export default function MessagesPage() {
     setMessages(prev => [...prev, newMessage])
     setInput('')
 
-    const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY
-    const isMock = !API_KEY || API_KEY === 'YOUR_GEMINI_API_KEY_HERE' || API_KEY.startsWith('YOUR_')
-
     try {
-      if (isMock) {
-        setTimeout(() => {
-          const mockReplies = [
-            "Proper waste segregation is key! Dispose plastics in dry waste bins and food scrap in compost bins.",
-            "Composting organic waste at home is a great way to enrich soil and save the planet.",
-            "E-waste contains harmful chemicals and should only be deposited at authorized recycling collection centers.",
-            "Civora is here to help you coordinate local civic action and improve the community.",
-            "Did you know? Upcycling items like glass jars and plastic tubs saves energy and landfill space."
-          ];
-          const responseText = mockReplies[Math.floor(Math.random() * mockReplies.length)];
-          const assistantMessage: Message = { role: 'assistant', content: responseText + " (Demo Mode)" }
-          setMessages(prev => [...prev, assistantMessage])
-          setIsLoading(false)
-        }, 1000);
-        return;
-      }
-
-      const genAI = new GoogleGenerativeAI(API_KEY)
-      const model = genAI.getGenerativeModel({ model: "gemini-pro" })
-
-      console.log('Sending message:', newMessage.content)
-      const result = await model.generateContent(newMessage.content)
-      const responseText = result.response.text()
-      console.log('Received response:', responseText)
-
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: newMessage.content }),
+      })
+      const data = await res.json()
+      const responseText = data.reply || "Proper waste segregation is key! Dispose plastics in dry waste bins and food scrap in compost bins."
       const assistantMessage: Message = { role: 'assistant', content: responseText }
       setMessages(prev => [...prev, assistantMessage])
     } catch (err) {
@@ -72,50 +45,70 @@ export default function MessagesPage() {
         "Proper waste segregation is key! Dispose plastics in dry waste bins and food scrap in compost bins.",
         "Composting organic waste at home is a great way to enrich soil and save the planet.",
         "E-waste contains harmful chemicals and should only be deposited at authorized recycling collection centers."
-      ];
-      const responseText = mockReplies[Math.floor(Math.random() * mockReplies.length)];
+      ]
+      const responseText = mockReplies[Math.floor(Math.random() * mockReplies.length)]
       const assistantMessage: Message = { role: 'assistant', content: responseText + " (Fallback Mode)" }
       setMessages(prev => [...prev, assistantMessage])
     } finally {
-      if (!isMock) {
-        setIsLoading(false)
-      }
+      setIsLoading(false)
     }
   }
 
   return (
-    <div className="flex flex-col h-screen bg-gray-100">
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((msg, index) => (
-          <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl rounded-lg p-3 ${
-              msg.role === 'user' ? 'bg-blue-500 text-white' : 'bg-white text-gray-800'
-            }`}>
-              <p>{msg.content}</p>
-            </div>
+    <div className="flex flex-col h-[calc(100vh-theme(spacing.16))] max-w-4xl mx-auto p-4">
+      <h1 className="text-3xl font-bold mb-4 text-emerald-400">Eco-Chat Assistant</h1>
+      
+      <div className="flex-1 overflow-y-auto mb-4 p-4 bg-slate-900/60 rounded-xl border border-slate-800 space-y-4">
+        {messages.length === 0 ? (
+          <div className="text-center text-slate-400 mt-8">
+            Ask any question about waste management, recycling, or environmental tips!
           </div>
-        ))}
-        {error && <p className="text-red-500 text-center">{error}</p>}
+        ) : (
+          messages.map((message, index) => (
+            <div
+              key={index}
+              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
+              <div
+                className={`max-w-[80%] p-3 rounded-xl ${
+                  message.role === 'user'
+                    ? 'bg-emerald-600 text-white rounded-br-none'
+                    : 'bg-slate-800 text-slate-200 border border-slate-700 rounded-bl-none'
+                }`}
+              >
+                {message.content}
+              </div>
+            </div>
+          ))
+        )}
         <div ref={messagesEndRef} />
       </div>
-      <form onSubmit={handleSubmit} className="p-4 bg-white border-t">
-        <div className="flex space-x-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message here..."
-            className="flex-grow px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            disabled={isLoading}
-          />
-          <button 
-            type="submit" 
-            className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
-            disabled={isLoading}
-          >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-          </button>
-        </div>
+
+      {error && (
+        <div className="text-red-400 mb-2 text-sm">{error}</div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex gap-2">
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask a question about waste management..."
+          className="flex-1 p-3 rounded-xl bg-slate-900/80 border border-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          disabled={isLoading}
+        />
+        <button
+          type="submit"
+          disabled={isLoading || !input.trim()}
+          className="px-6 py-3 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition"
+        >
+          {isLoading ? (
+            <Loader2 className="w-5 h-5 animate-spin" />
+          ) : (
+            <Send className="w-5 h-5" />
+          )}
+          Send
+        </button>
       </form>
     </div>
   )

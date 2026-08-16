@@ -201,7 +201,15 @@ export default function EmergencyReportingPage() {
           </div>
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100">Emergency Civic Reporting</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm">Report high-risk civic hazards for priority attention</p>
+            <p className="text-slate-500 dark:text-slate-400 text-sm">Report high-risk civic hazards for municipal priority dispatch</p>
+          </div>
+        </div>
+
+        {/* Safety Disclaimer */}
+        <div className="mt-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-start gap-3">
+          <Shield className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+          <div className="text-xs text-red-300 leading-relaxed">
+            <strong className="text-red-200">Public Safety Notice:</strong> This is a civic reporting tool for municipal road/hazard complaints and does not replace official emergency response services. If you or someone else is in immediate physical danger, call National Emergency Response at <strong>112</strong> immediately.
           </div>
         </div>
       </div>

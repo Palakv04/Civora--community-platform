@@ -1,4 +1,4 @@
-import { integer, varchar, pgTable, serial, text, timestamp, jsonb, boolean } from "drizzle-orm/pg-core";
+import { integer, varchar, pgTable, serial, text, timestamp, jsonb, boolean, index } from "drizzle-orm/pg-core";
 
 // Users table
 export const Users = pgTable("users", {
@@ -20,7 +20,7 @@ export const Reports = pgTable("reports", {
   imageUrl: text("image_url"),
   verificationResult: jsonb("verification_result"),
   status: varchar("status", { length: 255 }).notNull().default("pending"),
-  complaintId: varchar("complaint_id", { length: 50 }),
+  complaintId: varchar("complaint_id", { length: 50 }).unique(),
   complaintStatus: varchar("complaint_status", { length: 50 }).default("filed"),
   escalatedAt: timestamp("escalated_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -37,7 +37,12 @@ export const Reports = pgTable("reports", {
   beforeImageUrl: text("before_image_url"),
   afterImageUrl: text("after_image_url"),
   qrCode: text("qr_code"),
-});
+}, (table) => ({
+  statusIdx: index("reports_status_idx").on(table.status),
+  userIdIdx: index("reports_user_id_idx").on(table.userId),
+  createdAtIdx: index("reports_created_at_idx").on(table.createdAt),
+  severityIdx: index("reports_severity_idx").on(table.severity),
+}));
 
 // Rewards table
 export const Rewards = pgTable("rewards", {
@@ -79,8 +84,12 @@ export const Transactions = pgTable("transactions", {
   type: varchar("type", { length: 20 }).notNull(), // 'earned' or 'redeemed'
   amount: integer("amount").notNull(),
   description: text("description").notNull(),
+  referenceKey: varchar("reference_key", { length: 255 }).unique(),
   date: timestamp("date").defaultNow().notNull(),
-});
+}, (table) => ({
+  userIdIdx: index("transactions_user_id_idx").on(table.userId),
+  referenceKeyIdx: index("transactions_reference_key_idx").on(table.referenceKey),
+}));
 
 // Emergency Civic Reports table
 export const EmergencyReports = pgTable("emergency_reports", {

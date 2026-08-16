@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { CheckCircle2, MapPin, Camera, Navigation, Loader, Trophy, Clock, AlertCircle, QrCode, Star, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'react-hot-toast'
-import { getPendingTasksForVolunteer, updateTaskStatus, updateRewardPoints, getUserByEmail } from '@/utils/db/actions'
+import { getPendingTasksForVolunteer, updateTaskStatus, awardRewardWithIdempotency, getUserByEmail } from '@/utils/db/actions'
 
 const SEV_COLOR: Record<string, string> = {
   Critical: 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800',
@@ -75,9 +75,14 @@ export default function VolunteerDashboardPage() {
       if (activeTask?.reportId) {
         await updateTaskStatus(activeTask.reportId, 'completed', userId ?? undefined)
       }
-      // Award points to volunteer
+      // Award idempotent points to volunteer
       if (userId) {
-        await updateRewardPoints(userId, activeTask?.reward || 20)
+        await awardRewardWithIdempotency(
+          userId,
+          activeTask?.reward || 100,
+          `Volunteer Cleanup for ${activeTask?.complaintId || 'Task'}`,
+          `volunteer-task-${activeTask?.id || activeTask?.reportId || Date.now()}`
+        )
       }
     } catch (e) {
       console.error('Error updating task:', e)

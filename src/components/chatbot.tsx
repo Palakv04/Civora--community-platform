@@ -1,9 +1,8 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { GoogleGenerativeAI } from '@google/generative-ai'
 import { Send, Loader2, Mic, MessageSquare, X } from 'lucide-react'
-import toast, { Toaster } from 'react-hot-toast'
+import toast from 'react-hot-toast'
 
 // Add type declarations for SpeechRecognition
 declare global {
@@ -60,12 +59,6 @@ export default function FloatingWasteChatbot() {
       }
     }
 
-  const triggerConfetti = () => {
-    if (confettiRef.current) {
-      confettiRef.current({ particleCount: 50, spread: 70, origin: { y: 0.6 } })
-    }
-  }
-
   const handleSend = async (msg?: string) => {
     const messageText = msg ?? input
     if (!messageText.trim() || isLoading) return
@@ -74,49 +67,20 @@ export default function FloatingWasteChatbot() {
     setMessages(prev => [...prev, userMessage])
     setInput('')
 
-    triggerConfetti()
-
-    const successKeywords = ['plastic', 'wet', 'e-waste', 'compost', 'scheme']
-    if (successKeywords.some(k => messageText.toLowerCase().includes(k))) {
-      toast.success('🎉 Congratulations! You are learning to manage waste properly!')
-      if (confettiRef.current) {
-        confettiRef.current({ particleCount: 80, spread: 100, origin: { y: 0.5 } })
-      }
-    }
-
     setIsLoading(true)
     setIsTyping(true)
     setError('')
 
-    const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY
-    const isMock = !API_KEY || API_KEY === 'YOUR_GEMINI_API_KEY_HERE' || API_KEY.startsWith('YOUR_')
-
     try {
-      if (isMock) {
-        setTimeout(() => {
-          let aiText = "Thank you for asking! I'm here to help you learn about waste management. Try asking about plastic, wet waste, e-waste, composting, or government schemes.";
-          aiText = generateWasteReply(messageText, aiText);
-          const assistantMessage: Message = { role: 'assistant', content: aiText + " (Demo Mode)" }
-          setMessages(prev => [...prev, assistantMessage])
-          
-          const utterance = new SpeechSynthesisUtterance(aiText)
-          utterance.lang = isHindi(messageText) ? 'hi-IN' : 'en-US'
-          speechSynthesis.speak(utterance)
-          
-          setIsLoading(false)
-          setIsTyping(false)
-        }, 1000);
-        return;
-      }
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: messageText }),
+      })
+      const data = await res.json()
+      let aiText = data.reply || "Thank you for asking! I'm here to help you learn about waste management."
 
-      const genAI = new GoogleGenerativeAI(API_KEY)
-      const model = genAI.getGenerativeModel({ model: "gemini-pro" })
-
-      const prompt = `You are a friendly waste management assistant. Answer clearly about waste segregation, e-waste, composting, recycling, government schemes, and climate tips. Respond in the language of the user input. User asked: "${messageText}"`
-
-      const result = await model.generateContent(prompt)
-      let aiText = await result.response.text()
-
+      // Enhance with quick waste tips if applicable
       aiText = generateWasteReply(messageText, aiText)
 
       const assistantMessage: Message = { role: 'assistant', content: aiText }
@@ -127,15 +91,13 @@ export default function FloatingWasteChatbot() {
       speechSynthesis.speak(utterance)
     } catch (err) {
       console.error('Chatbot API error, falling back to local handler:', err)
-      let aiText = "Thank you for asking! I'm here to help you learn about waste management. Try asking about plastic, wet waste, e-waste, composting, or government schemes.";
-      aiText = generateWasteReply(messageText, aiText);
+      let aiText = "Thank you for asking! I'm here to help you learn about waste management. Try asking about plastic, wet waste, e-waste, composting, or government schemes."
+      aiText = generateWasteReply(messageText, aiText)
       const assistantMessage: Message = { role: 'assistant', content: aiText + " (Fallback Mode)" }
       setMessages(prev => [...prev, assistantMessage])
     } finally {
-      if (!isMock) {
-        setIsLoading(false)
-        setIsTyping(false)
-      }
+      setIsLoading(false)
+      setIsTyping(false)
     }
   }
 
@@ -152,7 +114,6 @@ export default function FloatingWasteChatbot() {
 
   return (
     <div className="fixed bottom-6 right-6 z-50">
-      <Toaster position="top-right" reverseOrder={false} />
 
       {/* Toggle Button */}
       {!isOpen && (
@@ -166,41 +127,43 @@ export default function FloatingWasteChatbot() {
 
       {/* Chat Window */}
       {isOpen && (
-        <div className="w-80 max-w-xs bg-white rounded-xl shadow-xl flex flex-col overflow-hidden animate-slide-up">
+        <div className="w-80 max-w-xs bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
           {/* Header */}
-          <div className="flex justify-between items-center p-2 bg-gradient-to-r from-green-400 to-green-600 rounded-t-xl">
-            <h2 className="text-white font-semibold text-lg">Shifraa 🤖</h2>
+          <div className="flex justify-between items-center p-3 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-t-2xl">
+            <h2 className="text-white font-bold text-base">Civora Assistant 🤖</h2>
             <button
               onClick={() => setIsOpen(false)}
-              className="p-0 text-white hover:bg-green-500 rounded-full"
+              className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 p-3 overflow-y-auto h-64 space-y-2">
+          <div className="flex-1 p-3 overflow-y-auto h-72 space-y-2 bg-slate-950/50">
             {messages.map((msg, idx) => (
               <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`px-3 py-2 rounded-lg max-w-[70%] break-words transform hover:scale-105 transition ${
-                  msg.role === 'user' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-800'
+                <div className={`px-3 py-2 rounded-xl max-w-[75%] break-words text-sm ${
+                  msg.role === 'user' 
+                    ? 'bg-emerald-600 text-white rounded-br-sm' 
+                    : 'bg-slate-800 text-slate-200 border border-slate-700 rounded-bl-sm'
                 }`}>
                   {msg.content}
                 </div>
               </div>
             ))}
-            {isTyping && <div className="italic text-gray-500 text-sm">Shifraa is typing...</div>}
-            {error && <div className="text-red-500 text-center">{error}</div>}
+            {isTyping && <div className="italic text-slate-400 text-xs px-1">Typing...</div>}
+            {error && <div className="text-red-400 text-center text-xs">{error}</div>}
             <div ref={messagesEndRef} />
           </div>
 
           {/* Quick Buttons */}
-          <div className="flex flex-wrap gap-2 p-2 bg-white border-t">
+          <div className="flex flex-wrap gap-1.5 p-2 bg-slate-900/80 border-t border-slate-800">
             {['Plastic', 'Wet Waste', 'E-waste', 'Compost', 'Schemes'].map((item) => (
               <button
                 key={item}
                 onClick={() => handleSend(item)}
-                className="px-3 py-1 bg-green-500 text-white rounded-full hover:bg-green-600 transition"
+                className="px-2.5 py-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full text-xs font-bold hover:bg-emerald-500/25 transition-colors"
               >
                 {item}
               </button>
@@ -208,25 +171,26 @@ export default function FloatingWasteChatbot() {
           </div>
 
           {/* Input + Voice */}
-          <div className="p-3 border-t border-gray-200 flex items-center space-x-2">
+          <div className="p-2.5 border-t border-slate-800 flex items-center space-x-2 bg-slate-900">
             <input
               type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="Type or speak your query..."
-              className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
+              onKeyDown={e => e.key === 'Enter' && handleSend()}
+              placeholder="Type your question..."
+              className="flex-1 px-3 py-2 border border-slate-700 rounded-xl bg-slate-950 text-slate-200 placeholder-slate-500 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
             />
             <button
               onClick={handleVoiceInput}
-              className="p-2 rounded-full bg-green-500 hover:bg-green-600 text-white"
+              className="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
             >
-              <Mic className="w-5 h-5" />
+              <Mic className="w-4 h-4" />
             </button>
             <button
               onClick={() => handleSend()}
-              className="p-2 rounded-full bg-green-600 hover:bg-green-700 text-white shadow-lg"
+              className="p-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-colors"
             >
-              <Send className="w-5 h-5" />
+              <Send className="w-4 h-4" />
             </button>
           </div>
         </div>

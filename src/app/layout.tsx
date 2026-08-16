@@ -40,25 +40,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
                 </p>
                 <Button
                   onClick={() => window.dispatchEvent(new Event("openLoginModal"))}
-                  className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white py-6 rounded-xl font-bold shadow-lg shadow-green-500/20 flex items-center justify-center gap-2 mb-3"
+                  className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white py-6 rounded-xl font-bold shadow-lg shadow-green-500/20 flex items-center justify-center gap-2"
                 >
                   <LogIn className="h-5 w-5" />
                   Log In Now
-                </Button>
-                <Button
-                  onClick={async () => {
-                    const { setupDemoAccount } = await import('@/utils/db/actions')
-                    const demoUser = await setupDemoAccount()
-                    if (demoUser) {
-                      localStorage.setItem('userEmail', demoUser.email)
-                      localStorage.setItem('userName', demoUser.name)
-                      window.dispatchEvent(new Event('authChanged'))
-                    }
-                  }}
-                  variant="outline"
-                  className="w-full border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 py-6 rounded-xl font-bold shadow-md flex items-center justify-center gap-2"
-                >
-                  🚀 Launch Recruiter Demo (2,450 XP)
                 </Button>
               </div>
             </div>

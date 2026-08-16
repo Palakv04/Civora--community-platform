@@ -4,6 +4,7 @@ import { db } from './dbConfig';
 import { Users, Reports, Rewards, CollectedWastes, Notifications, Transactions, EmergencyReports } from './schema';
 import { eq, sql, and, desc, ne } from 'drizzle-orm';
 import { createHash, randomBytes } from 'crypto';
+import bcrypt from 'bcryptjs';
 
 // ── In-memory cache to reduce repeated DB round-trips ──
 const userCache = new Map<string, { data: any; ts: number }>();
@@ -14,14 +15,21 @@ export async function clearUserCache(email?: string) {
   else userCache.clear();
 }
 
-// ── Password hashing (SHA-256 + salt) ──
-function hashPassword(password: string, salt?: string): { hash: string; salt: string } {
-  const s = salt || randomBytes(16).toString('hex');
-  const hash = createHash('sha256').update(password + s).digest('hex');
-  return { hash: `${s}:${hash}`, salt: s };
+// ── Password hashing — bcrypt (cost factor 12) ──
+// Legacy SHA-256 hashes are identified by NOT starting with '$2b$'
+// Auto-migration: on first login with correct old password, hash is upgraded to bcrypt
+const BCRYPT_ROUNDS = 12;
+
+async function hashPasswordBcrypt(password: string): Promise<string> {
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
-function verifyPassword(password: string, storedHash: string): boolean {
+function isLegacySHA256Hash(hash: string): boolean {
+  // Legacy format: "<hex_salt>:<hex_hash>" (does not start with $2b$)
+  return !hash.startsWith('$2b$') && hash.includes(':');
+}
+
+function verifyLegacySHA256(password: string, storedHash: string): boolean {
   const [salt, hash] = storedHash.split(':');
   if (!salt || !hash) return false;
   const computed = createHash('sha256').update(password + salt).digest('hex');
@@ -32,7 +40,6 @@ function verifyPassword(password: string, storedHash: string): boolean {
 export async function createUser(email: string, name: string) {
   try {
     const [user] = await db.insert(Users).values({ email, name }).returning().execute();
-    // warm cache
     if (user) userCache.set(email, { data: user, ts: Date.now() });
     return user;
   } catch (error) {
@@ -41,14 +48,14 @@ export async function createUser(email: string, name: string) {
   }
 }
 
-// ── Real auth: signup with password ──
+// ── Real auth: signup with bcrypt password ──
 export async function createUserWithPassword(email: string, name: string, password: string) {
   try {
     const existing = await getUserByEmail(email);
     if (existing) return { error: 'EMAIL_EXISTS' as const };
 
-    const { hash } = hashPassword(password);
-    const [user] = await db.insert(Users).values({ email, name, passwordHash: hash }).returning().execute();
+    const passwordHash = await hashPasswordBcrypt(password);
+    const [user] = await db.insert(Users).values({ email, name, passwordHash }).returning().execute();
     if (user) userCache.set(email, { data: user, ts: Date.now() });
     return { user };
   } catch (error) {
@@ -57,24 +64,35 @@ export async function createUserWithPassword(email: string, name: string, passwo
   }
 }
 
-// ── Real auth: login with password ──
+// ── Real auth: login with bcrypt + auto-migration from SHA-256 ──
 export async function verifyUserPassword(email: string, password: string) {
   try {
     const [user] = await db.select().from(Users).where(eq(Users.email, email)).execute();
     if (!user) return { error: 'USER_NOT_FOUND' as const };
 
-    // Users created before password system (no hash stored) — allow login but warn
+    // Case 1: No password stored (legacy demo/seed accounts) — set bcrypt hash on first login
     if (!user.passwordHash) {
-      // Set password for legacy users on first login
-      const { hash } = hashPassword(password);
-      await db.update(Users).set({ passwordHash: hash }).where(eq(Users.id, user.id)).execute();
-      userCache.set(email, { data: { ...user, passwordHash: hash }, ts: Date.now() });
+      const passwordHash = await hashPasswordBcrypt(password);
+      await db.update(Users).set({ passwordHash }).where(eq(Users.id, user.id)).execute();
+      userCache.set(email, { data: { ...user, passwordHash }, ts: Date.now() });
       return { user };
     }
 
-    if (!verifyPassword(password, user.passwordHash)) {
-      return { error: 'WRONG_PASSWORD' as const };
+    // Case 2: Legacy SHA-256 hash — verify then auto-migrate to bcrypt
+    if (isLegacySHA256Hash(user.passwordHash)) {
+      if (!verifyLegacySHA256(password, user.passwordHash)) {
+        return { error: 'WRONG_PASSWORD' as const };
+      }
+      // Correct password — upgrade hash to bcrypt silently
+      const newHash = await hashPasswordBcrypt(password);
+      await db.update(Users).set({ passwordHash: newHash }).where(eq(Users.id, user.id)).execute();
+      userCache.set(email, { data: { ...user, passwordHash: newHash }, ts: Date.now() });
+      return { user };
     }
+
+    // Case 3: Modern bcrypt hash — standard comparison
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isValid) return { error: 'WRONG_PASSWORD' as const };
 
     userCache.set(email, { data: user, ts: Date.now() });
     return { user };
@@ -539,17 +557,68 @@ export async function getAvailableRewards(userId: number) {
   }
 }
 
-export async function createTransaction(userId: number, type: 'earned_report' | 'earned_collect' | 'redeemed', amount: number, description: string) {
+export async function createTransaction(
+  userId: number,
+  type: 'earned_report' | 'earned_collect' | 'redeemed' | string,
+  amount: number,
+  description: string,
+  referenceKey?: string
+) {
   try {
     const [transaction] = await db
       .insert(Transactions)
-      .values({ userId, type, amount, description })
+      .values({ userId, type: type as any, amount, description, referenceKey })
       .returning()
       .execute();
     return transaction;
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === '23505' || error?.message?.includes('unique') || error?.message?.includes('reference_key')) {
+      console.log(`[Idempotency] Duplicate transaction prevented for referenceKey: ${referenceKey}`);
+      return { duplicate: true };
+    }
     console.error("Error creating transaction:", error);
     throw error;
+  }
+}
+
+/**
+ * Robust, Database-Enforced Idempotent Reward Distribution
+ * Uses the UNIQUE constraint on transactions.reference_key as the definitive defense.
+ * Attempts to award rewards twice for the same event (e.g. volunteer-task-123) are rejected by PostgreSQL.
+ */
+export async function awardRewardWithIdempotency(
+  userId: number,
+  amount: number,
+  referenceKey: string,
+  description: string
+) {
+  try {
+    const [transaction] = await db
+      .insert(Transactions)
+      .values({
+        userId,
+        type: 'earned_collect',
+        amount,
+        description: `${description} [Ref: ${referenceKey}]`,
+        referenceKey,
+      })
+      .returning()
+      .execute();
+
+    if (transaction) {
+      balanceCache.delete(userId);
+      await updateRewardPoints(userId, amount);
+      await createNotification(userId, `+${amount} XP: ${description}`, 'reward');
+      return { success: true, transaction, duplicate: false };
+    }
+    return { success: false, duplicate: true };
+  } catch (error: any) {
+    if (error?.code === '23505' || error?.message?.includes('unique') || error?.message?.includes('reference_key')) {
+      console.log(`[Idempotency] Duplicate reward claim prevented for referenceKey: ${referenceKey}`);
+      return { success: false, duplicate: true };
+    }
+    console.error("Error awarding reward with idempotency:", error);
+    return { success: false, error: 'UNKNOWN', duplicate: false };
   }
 }
 
@@ -803,7 +872,7 @@ function getTimeAgo(date: Date): string {
 export async function setupDemoAccount() {
   try {
     const demoEmail = "demo@civora.org";
-    const demoName = "Recruiter Demo";
+    const demoName = "Demo Citizen";
 
     // 1. Get or create user
     let user = await getUserByEmail(demoEmail);
@@ -853,50 +922,279 @@ export async function setupDemoAccount() {
       .execute();
 
     if (transactions.length === 0) {
-      await createTransaction(user.id, 'earned_report', 2275, 'Demo Recruiter Welcome Bonus');
-      await createTransaction(user.id, 'earned_report', 50, 'Waste Report');
-      await createTransaction(user.id, 'earned_collect', 100, 'Waste Collection');
-      await createTransaction(user.id, 'earned_report', 25, 'Daily Challenge');
+      await createTransaction(user.id, 'earned_report', 2275, 'Demo Citizen Welcome Bonus [Ref: INIT-DEMO]');
+      await createTransaction(user.id, 'earned_report', 50, 'Waste Report CIV-2026-1024 [Ref: CIV-2026-1024]');
+      await createTransaction(user.id, 'earned_collect', 100, 'Waste Collection Civic Drive [Ref: TASK-101]');
+      await createTransaction(user.id, 'earned_report', 25, 'Daily Civic Challenge [Ref: CHAL-01]');
     }
 
-    // 4. Seed sample reports for environmental impact stats
-    const userReports = await getReportsByUserId(user.id);
-    if (userReports.length === 0) {
-      await db.insert(Reports).values([
-        {
-          userId: user.id,
-          location: "Park Road, Sector 4",
-          wasteType: "Plastic & Bottles",
-          amount: "15 kg",
-          status: "completed",
-          complaintId: "CIV-2026-1042",
-          complaintStatus: "resolved",
-        },
-        {
-          userId: user.id,
-          location: "Main Market, Ward 12",
-          wasteType: "Paper & Cardboard",
-          amount: "20 kg",
-          status: "completed",
-          complaintId: "CIV-2026-1089",
-          complaintStatus: "resolved",
-        },
-        {
-          userId: user.id,
-          location: "Community Center",
-          wasteType: "E-Waste & Batteries",
-          amount: "5 kg",
-          status: "completed",
-          complaintId: "CIV-2026-1150",
-          complaintStatus: "resolved",
-        },
-      ]).execute();
-    }
+    // 4. Seed realistic complaints
+    await seedRealisticComplaints(user.id);
 
     return user;
   } catch (error) {
     console.error("Error setting up demo account:", error);
     return null;
+  }
+}
+
+export async function setupAdminDemoAccount() {
+  try {
+    const adminEmail = "admin@civora.org";
+    const adminName = "Civora Admin";
+
+    let admin = await getUserByEmail(adminEmail);
+    if (!admin) {
+      const [newAdmin] = await db.insert(Users).values({
+        email: adminEmail,
+        name: adminName,
+        role: "admin",
+      }).returning().execute();
+      admin = newAdmin;
+      if (admin) userCache.set(adminEmail, { data: admin, ts: Date.now() });
+    } else if (admin.role !== 'admin') {
+      await db.update(Users).set({ role: 'admin' }).where(eq(Users.id, admin.id)).execute();
+      clearUserCache(adminEmail);
+    }
+
+    // Ensure sample complaints are seeded
+    if (admin) {
+      await seedRealisticComplaints(admin.id);
+    }
+
+    return admin;
+  } catch (error) {
+    console.error("Error setting up admin demo account:", error);
+    return null;
+  }
+}
+
+// ── Realistic complaints seeder (~12 realistic reports with coordinates & statuses) ──
+export async function seedRealisticComplaints(creatorUserId?: number) {
+  try {
+    const existing = await db.select().from(Reports).execute();
+    if (existing.length >= 8) {
+      return existing;
+    }
+
+    const uid = creatorUserId || 1;
+    const now = Date.now();
+
+    const sampleComplaints = [
+      {
+        userId: uid,
+        location: "Civil Lines Market, Jabalpur",
+        wasteType: "Garbage Accumulation",
+        amount: "25 kg",
+        status: "pending",
+        complaintStatus: "filed",
+        complaintId: "CIV-2026-1024",
+        latitude: "23.1686",
+        longitude: "79.9339",
+        ward: "Ward 4",
+        severity: "High",
+        verified: false,
+        createdAt: new Date(now - 1000 * 60 * 45), // 45m ago
+      },
+      {
+        userId: uid,
+        location: "Wright Town Main Road, Jabalpur",
+        wasteType: "Road Damage & Deep Pothole",
+        amount: "15 sq.m",
+        status: "in_progress",
+        complaintStatus: "in_progress",
+        complaintId: "CIV-2026-1045",
+        latitude: "23.1645",
+        longitude: "79.9288",
+        ward: "Ward 7",
+        severity: "High",
+        verified: true,
+        assignedWorker: "Ramesh Kumar",
+        createdAt: new Date(now - 1000 * 60 * 60 * 3), // 3h ago
+      },
+      {
+        userId: uid,
+        location: "Ganjipura Commercial Area, Jabalpur",
+        wasteType: "Open Drainage Hazard",
+        amount: "50 m",
+        status: "pending",
+        complaintStatus: "under_review",
+        complaintId: "CIV-2026-1082",
+        latitude: "23.1725",
+        longitude: "79.9412",
+        ward: "Ward 12",
+        severity: "Critical",
+        verified: false,
+        createdAt: new Date(now - 1000 * 60 * 60 * 8), // 8h ago
+      },
+      {
+        userId: uid,
+        location: "Gorakhpur Main Crossing, Jabalpur",
+        wasteType: "Street Light Non-Functional",
+        amount: "3 Poles",
+        status: "completed",
+        complaintStatus: "resolved",
+        complaintId: "CIV-2026-1104",
+        latitude: "23.1558",
+        longitude: "79.9192",
+        ward: "Ward 15",
+        severity: "Medium",
+        verified: true,
+        assignedWorker: "Suresh Yadav",
+        resolvedAt: new Date(now - 1000 * 60 * 60 * 2),
+        createdAt: new Date(now - 1000 * 60 * 60 * 24), // 1d ago
+      },
+      {
+        userId: uid,
+        location: "Madan Mahal Station Road, Jabalpur",
+        wasteType: "Illegal Plastic Dumping",
+        amount: "40 kg",
+        status: "pending",
+        complaintStatus: "under_review",
+        complaintId: "CIV-2026-1129",
+        latitude: "23.1500",
+        longitude: "79.9070",
+        ward: "Ward 9",
+        severity: "High",
+        verified: false,
+        createdAt: new Date(now - 1000 * 60 * 60 * 18),
+      },
+      {
+        userId: uid,
+        location: "Napier Town Square, Jabalpur",
+        wasteType: "Water Pipeline Burst",
+        amount: "Continuous Leak",
+        status: "in_progress",
+        complaintStatus: "in_progress",
+        complaintId: "CIV-2026-1156",
+        latitude: "23.1610",
+        longitude: "79.9380",
+        ward: "Ward 3",
+        severity: "Critical",
+        verified: true,
+        assignedWorker: "Anil Verma",
+        createdAt: new Date(now - 1000 * 60 * 60 * 6),
+      },
+      {
+        userId: uid,
+        location: "Bhanwar Tal Public Park, Jabalpur",
+        wasteType: "Park Littering & Plastic Bottles",
+        amount: "12 kg",
+        status: "completed",
+        complaintStatus: "resolved",
+        complaintId: "CIV-2026-1178",
+        latitude: "23.1750",
+        longitude: "79.9320",
+        ward: "Ward 2",
+        severity: "Low",
+        verified: true,
+        assignedWorker: "Priya Kumari",
+        resolvedAt: new Date(now - 1000 * 60 * 60 * 5),
+        createdAt: new Date(now - 1000 * 60 * 60 * 36),
+      },
+      {
+        userId: uid,
+        location: "Sadar Cantt Market, Jabalpur",
+        wasteType: "Construction Debris on Footpath",
+        amount: "80 kg",
+        status: "pending",
+        complaintStatus: "filed",
+        complaintId: "CIV-2026-1195",
+        latitude: "23.1480",
+        longitude: "79.9510",
+        ward: "Ward 18",
+        severity: "Medium",
+        verified: false,
+        createdAt: new Date(now - 1000 * 60 * 60 * 14),
+      },
+      {
+        userId: uid,
+        location: "Adhartal Industrial Bypass, Jabalpur",
+        wasteType: "Industrial Scrap Accumulation",
+        amount: "65 kg",
+        status: "in_progress",
+        complaintStatus: "in_progress",
+        complaintId: "CIV-2026-1210",
+        latitude: "23.2080",
+        longitude: "79.9650",
+        ward: "Ward 22",
+        severity: "High",
+        verified: true,
+        assignedWorker: "Deepak Singh",
+        createdAt: new Date(now - 1000 * 60 * 60 * 12),
+      },
+      {
+        userId: uid,
+        location: "Vijay Nagar Sector 2, Jabalpur",
+        wasteType: "Hazardous E-Waste & Batteries",
+        amount: "8 kg",
+        status: "pending",
+        complaintStatus: "under_review",
+        complaintId: "CIV-2026-1234",
+        latitude: "23.1890",
+        longitude: "79.9120",
+        ward: "Ward 14",
+        severity: "Medium",
+        verified: false,
+        createdAt: new Date(now - 1000 * 60 * 60 * 4),
+      },
+      {
+        userId: uid,
+        location: "Ranjhi Main Road, Jabalpur",
+        wasteType: "Fallen Tree Branch Blocking Lane",
+        amount: "1 Large Branch",
+        status: "completed",
+        complaintStatus: "resolved",
+        complaintId: "CIV-2026-1250",
+        latitude: "23.1820",
+        longitude: "80.0120",
+        ward: "Ward 29",
+        severity: "Low",
+        verified: true,
+        assignedWorker: "Suresh Yadav",
+        resolvedAt: new Date(now - 1000 * 60 * 60 * 10),
+        createdAt: new Date(now - 1000 * 60 * 60 * 48),
+      },
+    ];
+
+    await db.insert(Reports).values(sampleComplaints).execute();
+    return await db.select().from(Reports).execute();
+  } catch (error) {
+    console.error("Error seeding realistic complaints:", error);
+    return [];
+  }
+}
+
+// ── Idempotent Reward Distribution ──
+export async function awardRewardWithIdempotency(
+  userId: number,
+  referenceId: string | number,
+  points: number,
+  description: string,
+  type: 'earned_report' | 'earned_collect' = 'earned_report'
+) {
+  try {
+    const refTag = `[Ref: ${referenceId}]`;
+    // Check if user has already received rewards for this reference ID
+    const existingTransactions = await db
+      .select()
+      .from(Transactions)
+      .where(and(eq(Transactions.userId, userId), sql`${Transactions.description} LIKE ${`%${refTag}%`}`))
+      .execute();
+
+    if (existingTransactions.length > 0) {
+      return { success: false, reason: 'ALREADY_REWARDED', pointsGranted: 0 };
+    }
+
+    // Award points and record transaction
+    await updateRewardPoints(userId, points);
+    await createTransaction(userId, type, points, `${description} ${refTag}`);
+    await createNotification(userId, `🎉 You received +${points} points for: ${description}`, 'reward');
+
+    return { success: true, pointsGranted: points };
+  } catch (error) {
+    console.error("Error awarding reward with idempotency:", error);
+    return { success: false, reason: 'ERROR', pointsGranted: 0 };
   }
 }
 

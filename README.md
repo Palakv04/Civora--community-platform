@@ -121,6 +121,117 @@ UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 
 ---
 
+## 📊 Database Architecture (Mermaid ER Diagram)
+
+```mermaid
+erDiagram
+    USERS ||--o{ REPORTS : "files"
+    USERS ||--o{ REWARDS : "earns"
+    USERS ||--o{ TRANSACTIONS : "receives"
+    USERS ||--o{ NOTIFICATIONS : "receives"
+    USERS ||--o{ COLLECTED_WASTES : "cleans"
+    USERS ||--o{ EMERGENCY_REPORTS : "submits"
+    REPORTS ||--o| COLLECTED_WASTES : "resolved_by"
+
+    USERS {
+        int id PK
+        varchar email UK
+        varchar name
+        varchar role "citizen | worker | admin"
+        varchar password_hash
+        timestamp created_at
+    }
+
+    REPORTS {
+        int id PK
+        int user_id FK
+        varchar complaint_id UK
+        varchar location
+        varchar waste_type
+        varchar amount
+        text image_url
+        varchar status "pending | under_review | in_progress | resolved"
+        jsonb verification_result "AI classification data"
+        timestamp created_at
+    }
+
+    REWARDS {
+        int id PK
+        int user_id FK
+        int points
+        varchar level
+        timestamp updated_at
+    }
+
+    TRANSACTIONS {
+        int id PK
+        int user_id FK
+        int amount
+        varchar type "earned | redeemed"
+        varchar description
+        timestamp created_at
+    }
+
+    COLLECTED_WASTES {
+        int id PK
+        int report_id FK
+        int collector_id FK
+        timestamp collection_date
+        varchar status
+    }
+
+    EMERGENCY_REPORTS {
+        int id PK
+        int user_id FK
+        varchar hazard_type "manhole | electric | water | fire"
+        varchar severity "critical | high"
+        varchar location
+        varchar status "reported | high_priority | assigned | resolved"
+        timestamp created_at
+    }
+```
+
+---
+
+## 🏛️ System Data Flow & Architecture
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Citizen
+    participant Client as Next.js 14 App (App Router)
+    participant Gemini as Gemini 1.5 Flash Vision
+    participant DB as PostgreSQL (Neon DB + Drizzle)
+    actor Admin as Municipal Admin / Volunteer
+
+    Citizen->>Client: 1. Upload photo & auto-detect GPS
+    Client->>Gemini: 2. Multimodal image analysis prompt
+    Gemini-->>Client: 3. Detected issue, severity & suggested action
+    Citizen->>Client: 4. Confirm & submit complaint
+    Client->>DB: 5. Store record, generate CIV-XXXX & QR
+    DB-->>Client: 6. Award initial points (+50 pts)
+    Admin->>Client: 7. View Live Hotspots Map & Admin Queue
+    Admin->>DB: 8. Verify & Assign worker/volunteer
+    Admin->>Client: 9. Upload after-cleanup proof photo
+    Client->>DB: 10. Update status to 'resolved'
+    DB-->>Citizen: 11. Idempotent XP awarded & timeline updated
+```
+
+---
+
+## 🎬 90-Second Recruiter Demo Script & Pitch
+
+| Timecode | Scene | Voiceover / Visual Action |
+| :--- | :--- | :--- |
+| **00:00 - 00:10** | **The Problem** | *"Civic grievance redressal is often broken — issues get lost in bureaucratic silos with zero transparency and no citizen incentives."* |
+| **00:10 - 00:25** | **Introducing Civora** | *"Civora bridges citizens, AI vision, and municipal administration into a single real-time collaborative platform."* |
+| **00:25 - 00:45** | **Flagship 4-Step Report** | *[Shows 4-step wizard]* *"Citizen uploads a photo, GPS is auto-captured, Gemini 1.5 analyzes severity instantly, and a trackable complaint ID is generated."* |
+| **00:45 - 01:05** | **Spatial Map & Hotspots** | *[Shows interactive Leaflet Map]* *"Municipal admins filter active hotspots by category and severity with predictive overflow intelligence."* |
+| **01:05 - 01:20** | **Admin & Volunteer Action** | *[Shows Admin Dispatch & Volunteer Dashboard]* *"Admins verify issues and dispatch workers. Volunteers claim tasks, submit after-cleanup proof, and resolve the queue."* |
+| **01:20 - 01:30** | **Points & Verification** | *[Shows transparent timeline & XP rewards]* *"Idempotent reward transactions award XP, updating public leaderboards and closing the loop."* |
+
+---
+
 ## 🛠️ Tech Stack & Architecture
 
 - **Frontend**: Next.js 14 (App Router), React 18, TailwindCSS, Lucide Icons, Framer Motion
@@ -128,3 +239,4 @@ UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 - **Database & ORM**: PostgreSQL (Neon Serverless DB) + Drizzle ORM
 - **Spatial Engine**: Leaflet, CartoDB Tiles, OpenStreetMap Nominatim Geocoding
 - **Session & Auth**: Email & Password Authentication (SHA-256 salted hash), Local Storage Session Control
+

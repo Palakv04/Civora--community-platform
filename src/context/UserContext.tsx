@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react"
 import { getUserByEmail, getUserBalance } from "@/utils/db/actions"
@@ -7,6 +7,7 @@ type User = {
   id: number
   email: string
   name: string
+  role?: string
 }
 
 type UserContextType = {
@@ -45,46 +46,75 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }, [user?.id])
 
   const refreshUser = useCallback(async () => {
-    let email = localStorage.getItem("userEmail")
-    let name = localStorage.getItem("userName")
-
-    if (email) {
-      setIsAuthenticated(true)
-      try {
-        const fetchedUser = await getUserByEmail(email)
-        if (fetchedUser) {
-          setUser(fetchedUser)
-          const bal = await getUserBalance(fetchedUser.id)
-          setBalance(bal)
-        }
-      } catch (e) {
-        console.error("Error in UserContext refreshUser:", e)
+    try {
+      // Primary: HTTP-only session cookie via /api/auth/me
+      const res = await fetch('/api/auth/me', { credentials: 'include' })
+      const data = await res.json()
+      if (data.user) {
+        setUser(data.user)
+        setIsAuthenticated(true)
+        const bal = await getUserBalance(data.user.id)
+        setBalance(bal)
+        setIsLoading(false)
+        return
       }
-    } else {
+      // Fallback: localStorage (demo accounts set by Header one-click login)
+      const email = localStorage.getItem("userEmail")
+      if (email) {
+        setIsAuthenticated(true)
+        try {
+          const fetchedUser = await getUserByEmail(email)
+          if (fetchedUser) {
+            setUser(fetchedUser)
+            const bal = await getUserBalance(fetchedUser.id)
+            setBalance(bal)
+          }
+        } catch (e) {
+          console.error("Error in UserContext localStorage fallback:", e)
+        }
+        setIsLoading(false)
+        return
+      }
       setUser(null)
       setBalance(0)
       setIsAuthenticated(false)
+    } catch (e) {
+      // Network error: try localStorage
+      const email = localStorage.getItem("userEmail")
+      if (email) {
+        setIsAuthenticated(true)
+        try {
+          const fetchedUser = await getUserByEmail(email)
+          if (fetchedUser) {
+            setUser(fetchedUser)
+            const bal = await getUserBalance(fetchedUser.id)
+            setBalance(bal)
+          }
+        } catch {}
+      } else {
+        setUser(null)
+        setBalance(0)
+        setIsAuthenticated(false)
+      }
+    } finally {
+      setIsLoading(false)
     }
-    setIsLoading(false)
   }, [])
 
   useEffect(() => {
     refreshUser()
-
     const handleAuthChange = () => refreshUser()
     const handleBalanceUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       if (typeof detail === "number") setBalance(detail)
     }
-    const handleStorage = () => refreshUser()
-
     window.addEventListener("authChanged", handleAuthChange)
     window.addEventListener("balanceUpdated", handleBalanceUpdate)
-    window.addEventListener("storage", handleStorage)
+    window.addEventListener("storage", handleAuthChange)
     return () => {
       window.removeEventListener("authChanged", handleAuthChange)
       window.removeEventListener("balanceUpdated", handleBalanceUpdate)
-      window.removeEventListener("storage", handleStorage)
+      window.removeEventListener("storage", handleAuthChange)
     }
   }, [refreshUser])
 

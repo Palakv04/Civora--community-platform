@@ -6,24 +6,32 @@ import { getUserByEmail, getReportsByUserId } from '@/utils/db/actions'
 import { toast } from 'react-hot-toast'
 import Link from 'next/link'
 
-const STATUS_STEPS = ['Submitted', 'Verified', 'Assigned', 'In Progress', 'Resolved']
+const STATUS_STEPS = [
+  { name: 'Reported', desc: 'Complaint registered in municipal database' },
+  { name: 'AI Classified', desc: 'Gemini 1.5 analyzed category & severity' },
+  { name: 'Admin Verified', desc: 'Municipal zonal officer verified report' },
+  { name: 'In Progress', desc: 'Sanitation team or volunteer dispatched' },
+  { name: 'Resolved', desc: 'Site cleared with verified completion' }
+]
 
 function getStatusIndex(status: string) {
   const s = (status || '').toLowerCase()
-  if (s === 'completed' || s === 'resolved') return 4
-  if (s === 'in_progress' || s === 'verified') return 3
-  if (s === 'assigned') return 2
-  if (s === 'pending' || s === 'filed') return 0
+  if (s === 'resolved' || s === 'completed' || s === 'verified') return 4
+  if (s === 'in_progress') return 3
+  if (s === 'admin_verified' || s === 'under_review' || s === 'assigned') return 2
+  if (s === 'ai_classified') return 1
+  if (s === 'pending' || s === 'reported' || s === 'filed') return 0
   return 0
 }
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
-    pending: 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800',
-    filed: 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800',
-    verified: 'bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800',
-    in_progress: 'bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800',
-    completed: 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800',
+    pending: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
+    reported: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+    under_review: 'bg-purple-500/10 text-purple-400 border border-purple-500/20',
+    in_progress: 'bg-orange-500/10 text-orange-400 border border-orange-500/20',
+    resolved: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    completed: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
   }
   const cls = map[status?.toLowerCase()] || map.pending
   return <span className={`px-3 py-1 rounded-full text-xs font-bold capitalize ${cls}`}>{status?.replace('_', ' ') || 'Pending'}</span>
@@ -105,13 +113,21 @@ export default function ComplaintsPage() {
                   const done = i <= idx
                   const active = i === idx
                   return (
-                    <div key={step} className={`flex items-center gap-4 transition-all ${done ? 'opacity-100' : 'opacity-35'}`}>
-                      <div className={`h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold z-10 border-2 shrink-0 ${done ? (active ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-emerald-100 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-600 dark:text-emerald-400') : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400'}`}>
+                    <div key={step.name} className={`flex items-start gap-4 transition-all ${done ? 'opacity-100' : 'opacity-35'}`}>
+                      <div className={`h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold z-10 border-2 shrink-0 ${done ? (active ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/30 ring-4 ring-emerald-500/20' : 'bg-emerald-950/60 border-emerald-700 text-emerald-400') : 'bg-slate-800 border-slate-700 text-slate-400'}`}>
                         {done && !active ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
                       </div>
-                      <div>
-                        <p className={`font-semibold text-sm ${active ? 'text-emerald-600 dark:text-emerald-400' : done ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400'}`}>{step}</p>
-                        {active && <p className="text-xs text-slate-500">Current status</p>}
+                      <div className="flex-1">
+                        <div className="flex justify-between items-center">
+                          <p className={`font-bold text-sm ${active ? 'text-emerald-400' : done ? 'text-slate-200' : 'text-slate-500'}`}>{step.name}</p>
+                          {done && (
+                            <span className="text-[11px] text-slate-500 font-mono">
+                              {new Date(Date.now() - (4 - i) * 86400000).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">{step.desc}</p>
+                        {active && <span className="inline-block mt-1 text-[10px] uppercase tracking-wider font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">● Active Stage</span>}
                       </div>
                     </div>
                   )

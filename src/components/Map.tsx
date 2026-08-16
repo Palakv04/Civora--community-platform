@@ -47,6 +47,8 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const suggestTimeoutRef = useRef<any>(null)
   const [viewMode, setViewMode] = useState<'markers' | 'heatmap'>('markers')
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'garbage' | 'road' | 'water' | 'other'>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'in_progress' | 'resolved'>('all')
 
   /* ── Listen for Theme Changes and update map style ──────────────────── */
   useEffect(() => {
@@ -149,12 +151,13 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
     return () => {
       active = false
     }
-  }, [reports, viewMode])
+  }, [reports, viewMode, categoryFilter, statusFilter])
 
   /* ── Create a marker with pulse ring + popup ─────────────────── */
   function addMarker(L: any, map: any, spot: any) {
-    const color = SEVERITY_COLORS[spot.severity] || SEVERITY_COLORS.medium
-    const radius = spot.severity === 'high' ? 13 : spot.severity === 'medium' ? 10 : 8
+    const sev = spot.severity?.toLowerCase() || 'medium'
+    const color = SEVERITY_COLORS[sev] || SEVERITY_COLORS.medium
+    const radius = sev === 'high' || sev === 'critical' ? 13 : sev === 'medium' ? 10 : 8
 
     const pulseIcon = L.divIcon({
       className: '',
@@ -179,50 +182,90 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
       fillOpacity: 0.9,
     }).addTo(map)
 
-    const statusText = STATUS_LABEL[spot.status as string] || spot.status || `${spot.severity} severity`
+    const statusText = STATUS_LABEL[spot.status as string] || spot.status || 'Reported'
+    const reportDate = spot.date || 'Today'
+    const complaintId = spot.complaintId || `CIV-2026-${Math.floor(1000 + Math.random() * 9000)}`
+
     circle.bindPopup(`
-      <div class="map-popup-container">
-        <div class="map-popup-title">${spot.label}</div>
-        <div style="margin-bottom:8px">
+      <div style="font-family:sans-serif;color:#f8fafc;padding:4px;min-width:210px;">
+        <div style="font-size:11px;font-family:monospace;color:#34d399;font-weight:700;margin-bottom:2px;">
+          ${complaintId}
+        </div>
+        <div style="font-size:14px;font-weight:800;color:#f1f5f9;margin-bottom:6px;">
+          ${spot.type || 'Civic Issue'}
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
           <span style="
-            display:inline-block;background:${color}20;color:${color};
+            background:${color}20;color:${color};
             border:1px solid ${color}55;border-radius:999px;
-            padding:2px 10px;font-size:11px;font-weight:700;text-transform:capitalize;
+            padding:2px 8px;font-size:10px;font-weight:700;text-transform:uppercase;
+          ">${spot.severity || 'High'}</span>
+          <span style="
+            background:rgba(59,130,246,0.15);color:#60a5fa;
+            border:1px solid rgba(59,130,246,0.3);border-radius:999px;
+            padding:2px 8px;font-size:10px;font-weight:700;
           ">${statusText}</span>
         </div>
-        <div class="map-popup-item">📋 <strong>Type:</strong> ${spot.type}</div>
-        ${spot.reports
-          ? `<div class="map-popup-item">📊 <strong>${spot.reports} reports filed</strong></div>`
-          : `<div class="map-popup-item">⚖️ <strong>Amount:</strong> ${spot.amount || 'N/A'}</div>`
-        }
-        ${spot.isNew ? `<div class="map-popup-badge">✅ Live Report</div>` : ''}
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">📍 ${spot.label}</div>
+        <div style="font-size:10px;color:#64748b;margin-bottom:10px;">📅 Reported: ${reportDate}</div>
+        <a href="/complaints" style="
+          display:block;text-align:center;background:#10b981;color:#ffffff;
+          padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;text-decoration:none;
+        ">View Complaint Details →</a>
       </div>
-    `, { maxWidth: 260 })
+    `, { maxWidth: 280 })
   }
 
   /* ── Render all markers ──────────────────────────────────────── */
   function renderMarkers(L: any, map: any, reports: any[]) {
+    // Filter reports by category and status
+    const filterReport = (typeStr: string = '', statusStr: string = '') => {
+      const t = typeStr.toLowerCase()
+      const s = statusStr.toLowerCase()
+      
+      let passCategory = true
+      if (categoryFilter === 'garbage') passCategory = t.includes('garbage') || t.includes('waste') || t.includes('dump')
+      else if (categoryFilter === 'road') passCategory = t.includes('road') || t.includes('pothole')
+      else if (categoryFilter === 'water') passCategory = t.includes('water') || t.includes('drain') || t.includes('pipeline')
+      else if (categoryFilter === 'other') passCategory = !t.includes('garbage') && !t.includes('road') && !t.includes('water')
+
+      let passStatus = true
+      if (statusFilter === 'pending') passStatus = s.includes('pending')
+      else if (statusFilter === 'in_progress') passStatus = s.includes('progress') || s.includes('under')
+      else if (statusFilter === 'resolved') passStatus = s.includes('resolved') || s.includes('verified') || s.includes('completed')
+
+      return passCategory && passStatus
+    }
+
     // Add static hotspots
-    HOTSPOTS.forEach((spot) => addMarker(L, map, { ...spot, isNew: false }))
+    HOTSPOTS.forEach((spot) => {
+      if (filterReport(spot.type, 'in_progress')) {
+        addMarker(L, map, { ...spot, isNew: false, date: '12 Aug 2024' })
+      }
+    })
 
     // Add DB reports with stored coordinates
     const withCoords = reports.filter(r =>
       r.verificationResult?.latitude && r.verificationResult?.longitude
     )
     withCoords.forEach((report) => {
-      const lat = parseFloat(report.verificationResult.latitude)
-      const lng = parseFloat(report.verificationResult.longitude)
-      if (isNaN(lat) || isNaN(lng)) return
-      addMarker(L, map, {
-        lat,
-        lng,
-        label: report.location,
-        severity: report.status === 'verified' ? 'low' : 'high',
-        type: report.wasteType,
-        amount: report.amount,
-        status: report.status,
-        isNew: true,
-      })
+      if (filterReport(report.wasteType, report.status)) {
+        const lat = parseFloat(report.verificationResult.latitude)
+        const lng = parseFloat(report.verificationResult.longitude)
+        if (isNaN(lat) || isNaN(lng)) return
+        addMarker(L, map, {
+          lat,
+          lng,
+          label: report.location,
+          severity: report.status === 'verified' || report.status === 'resolved' ? 'low' : 'high',
+          type: report.wasteType,
+          amount: report.amount,
+          status: report.status,
+          complaintId: report.complaintId,
+          date: report.createdAt ? new Date(report.createdAt).toLocaleDateString() : 'Recent',
+          isNew: true,
+        })
+      }
     })
 
     // Geocode reports that have no stored coordinates
@@ -472,6 +515,61 @@ export default function IssueMap({ height = '500px', reports = [] }: MapProps) {
               {searchError}
             </div>
           )}
+
+          {/* Category & Status Filter Pills */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px', justifyContent: 'center' }}>
+            {/* Category Pills */}
+            {(['all', 'garbage', 'road', 'water'] as const).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  border: '1px solid',
+                  cursor: 'pointer',
+                  background: categoryFilter === cat ? '#10b981' : 'rgba(15,23,42,0.85)',
+                  borderColor: categoryFilter === cat ? '#10b981' : 'rgba(255,255,255,0.15)',
+                  color: categoryFilter === cat ? '#ffffff' : '#94a3b8',
+                  backdropFilter: 'blur(8px)',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
+                }}
+              >
+                {cat === 'all' ? 'All Types' : cat}
+              </button>
+            ))}
+
+            <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: '10px', display: 'flex', alignItems: 'center' }}>|</span>
+
+            {/* Status Pills */}
+            {(['all', 'pending', 'in_progress', 'resolved'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  border: '1px solid',
+                  cursor: 'pointer',
+                  background: statusFilter === st ? '#3b82f6' : 'rgba(15,23,42,0.85)',
+                  borderColor: statusFilter === st ? '#3b82f6' : 'rgba(255,255,255,0.15)',
+                  color: statusFilter === st ? '#ffffff' : '#94a3b8',
+                  backdropFilter: 'blur(8px)',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
+                }}
+              >
+                {st === 'all' ? 'All Status' : st.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

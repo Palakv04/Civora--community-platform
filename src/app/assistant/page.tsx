@@ -6,12 +6,9 @@ import {
   AlertCircle, ClipboardList, Coins, Send
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { GoogleGenerativeAI } from "@google/generative-ai"
 import { toast } from 'react-hot-toast'
 import { useUser } from '@/context/UserContext'
 import { createReport, getUserBalance, getRewardTransactions } from '@/utils/db/actions'
-
-const geminiApiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
 type Intent = 'complaint' | 'locate_dustbin' | 'educational' | 'track_complaint' | 'reward_balance' | 'general'
 
@@ -37,19 +34,19 @@ type AssistantResponse = {
 }
 
 const SAMPLE_ISSUES = [
-  "Mere area me kachra 10 din se pada hai",
-  "Dustbin kaha hai? Nearest garbage bin chahiye",
-  "Plastic recycle kaise kare? Ghar pe kaise handle kare?",
-  "Meri complaint CIV-2026-4821 ka status batao",
-  "Kitne points hain mere? Reward balance check karna hai",
-  "Gomti Nagar me road pe bahut bada pothole hai",
+  "There is garbage near my house. What should I do?",
+  "How do I earn points in Civora?",
+  "How do I track my complaint CIV-2026-1024?",
+  "Where is the nearest waste recycling bin?",
+  "How do I volunteer for community cleanup drives?",
+  "How to report an urgent open manhole or wire hazard?",
 ]
 
 const DUSTBIN_MOCK: DustbinEntry[] = [
-  { name: "Nagar Nigam Smart Dry Bin", type: "Dry Waste (Blue)", location: "Near Sector 12 Main Crossing", distance: "180m", lat: 26.8467, lng: 80.9462 },
-  { name: "Nagar Nigam Wet Compost Bin", type: "Wet Waste (Green)", location: "Sector 12 Public Park Gate", distance: "340m", lat: 26.8481, lng: 80.9491 },
-  { name: "Nagar Nigam E-Waste Hub", type: "E-Waste (Red)", location: "Zonal Office Z-3, Gomti Nagar", distance: "850m", lat: 26.8521, lng: 80.9405 },
-  { name: "Community Recycling Point", type: "Mixed Recyclables", location: "Civil Lines Road Chowk", distance: "1.2km", lat: 26.8550, lng: 80.9380 },
+  { name: "Nagar Nigam Smart Dry Bin", type: "Dry Waste (Blue)", location: "Near Civil Lines Main Crossing", distance: "180m", lat: 23.1686, lng: 79.9339 },
+  { name: "Nagar Nigam Wet Compost Bin", type: "Wet Waste (Green)", location: "Wright Town Public Park Gate", distance: "340m", lat: 23.1645, lng: 79.9288 },
+  { name: "Nagar Nigam E-Waste Hub", type: "E-Waste (Red)", location: "Zonal Office Z-3, Jabalpur", distance: "850m", lat: 23.1725, lng: 79.9412 },
+  { name: "Community Recycling Point", type: "Mixed Recyclables", location: "Napier Town Chowk", distance: "1.2km", lat: 23.1610, lng: 79.9380 },
 ]
 
 export default function AssistantPage() {
@@ -65,27 +62,29 @@ export default function AssistantPage() {
   const buildMockResponse = (input: string): AssistantResponse => {
     const low = input.toLowerCase()
     let intentType: Intent = 'complaint'
-    let category = "Street Lighting"
-    let authority = "Lucknow Municipal Corporation"
+    let category = "Waste Management"
+    let authority = "Municipal Corporation Grievance Cell"
     let educationalAnswer = ""
 
-    if (low.includes('dustbin') || low.includes('bin') || low.includes('kachradan') || low.includes('nearest bin')) {
+    if (low.includes('garbage near') || low.includes('what should i do') || low.includes('kachra') || low.includes('near my house')) {
+      intentType = 'educational'; category = "Report Issue Guidance"
+      educationalAnswer = `### 📢 How to Report Garbage Near You\n\nYou can report it directly through **Civora Report Issue**:\n\n1. Go to **[Report Issue](/report)** from the sidebar.\n2. **Upload a photo** of the garbage dump.\n3. Verify the auto-detected **GPS location**.\n4. Click **"Analyze with AI"** — Gemini 1.5 Flash will classify the severity and suggested municipal action.\n5. Click **"Submit Report"** to generate your unique tracking ID (e.g. **CIV-1024**) and earn **+50 Points**.\n\nAdmins and volunteer cleanup teams in your ward will be notified immediately.`
+    } else if (low.includes('earn points') || low.includes('points') || low.includes('reward') || low.includes('xp') || low.includes('kitne points')) {
+      intentType = 'reward_balance'; category = "Civora Rewards Engine"
+      educationalAnswer = `### 🪙 How You Earn Points in Civora\n\nCivora rewards every verified community action:\n\n- 📢 **Report Verified Civic Issue**: **+50 Points**\n- ♻️ **Complete Waste Collection / Cleanup**: **+100 Points**\n- 🏅 **Complete Monthly Community Challenge**: **+150 Points**\n- 🤝 **Adopt & Complete Volunteer Task**: **+100 Points**\n\n*All points are logged with tamper-proof transaction receipts and can be redeemed for Eco Badges, Tree Plantation drives, and Eco Kits.*`
+    } else if (low.includes('track') || low.includes('status') || low.includes('complaint') || low.includes('civ-')) {
+      intentType = 'track_complaint'; category = "Complaint Lifecycle"
+      educationalAnswer = `### 📋 Tracking Your Complaint Lifecycle\n\nYour complaint passes through 5 transparent stages:\n\n1. **✓ Reported** — Stored in PostgreSQL with unique ID and geo-coordinates.\n2. **✓ AI Classified** — Evaluated for severity and municipal department routing.\n3. **✓ Admin Verified** — Municipal supervisor verifies authenticity.\n4. **● In Progress** — Sanitation worker or volunteer assigned to the site.\n5. **○ Resolved** — Cleanup verified with after-photo proof.\n\nView all your active timelines in **[My Complaints](/complaints)**.`
+    } else if (low.includes('volunteer') || low.includes('drive') || low.includes('adopt')) {
+      intentType = 'educational'; category = "Volunteer Cleanups"
+      educationalAnswer = `### 🤝 Community Volunteer Tasks\n\n1. Open **[Volunteer Dashboard](/volunteer/dashboard)**.\n2. Browse open tasks in your ward.\n3. Click **"Adopt Task"**.\n4. Perform cleanup and upload before/after photos.\n5. Earn **+100 XP** immediately on verified completion.`
+    } else if (low.includes('dustbin') || low.includes('bin') || low.includes('nearest bin')) {
       intentType = 'locate_dustbin'; category = "Waste Facilities"
-    } else if (low.includes('recycle') || low.includes('compost') || low.includes('kaise') || low.includes('how to') || low.includes('upcycle')) {
-      intentType = 'educational'; category = "Environment Education"
-      educationalAnswer = `## ♻️ Recycling Guide — Step by Step\n\n**1. Identify the Plastic Type**\nCheck the recycling triangle (♻) number at the bottom:\n- ♻1 (PET) — Water bottles → Recycle in Blue bin\n- ♻2 (HDPE) — Milk jugs → Recycle in Blue bin  \n- ♻5 (PP) — Yogurt containers → Rinse & recycle\n- ♻6 (PS) — Styrofoam → Not recyclable\n\n**2. Clean Before You Toss**\nRinse out food and liquids — dirty plastics contaminate an entire batch.\n\n**3. Compact to Save Space**\nCrush bottles, flatten cartons. Saves 60% bin space.\n\n**4. Don't "Wish-Cycle"**\nNever throw items you *hope* are recyclable. When in doubt, check or leave it out.\n\n💡 **Upcycle Idea**: Cut plastic bottles in half → self-watering planters for kitchen herbs!\n\n🌿 **Carbon Impact**: Recycling 1 kg of plastic saves approx. 1.2 kg CO₂ emissions.`
-    } else if (low.includes('status') || low.includes('complaint') || low.includes('track') || low.includes('meri complaint')) {
-      intentType = 'track_complaint'
-    } else if (low.includes('points') || low.includes('balance') || low.includes('reward') || low.includes('kitne points')) {
-      intentType = 'reward_balance'
-    } else if (low.includes('road') || low.includes('pothole') || low.includes('sadak')) {
-      category = "Road Maintenance"; authority = "Public Works Department (PWD)"
-    } else if (low.includes('garbage') || low.includes('kachra') || low.includes('waste')) {
-      category = "Waste Management"; authority = "Lucknow Municipal Corporation (Solid Waste Dept)"
-    } else if (low.includes('water') || low.includes('pani')) {
-      category = "Water Supply"; authority = "Jal Nigam / Jal Sansthan"
-    } else if (low.includes('drain') || low.includes('nali')) {
-      category = "Drainage"; authority = "Lucknow Municipal Corporation (Drainage)"
+    } else if (low.includes('hazard') || low.includes('manhole') || low.includes('wire') || low.includes('emergency') || low.includes('sos')) {
+      intentType = 'educational'; category = "Emergency Reporting"
+      educationalAnswer = `### 🚨 Critical Hazard Protocol\n\nFor urgent public safety issues like **open manholes**, **fallen electric wires**, or **water pipeline bursts**, report via **[Emergency SOS](/sos)** for high-priority dispatch.\n\n*(Note: For immediate life-threatening situations, always dial **112**).*`
+    } else {
+      intentType = 'complaint'; category = "Civic Grievance"
     }
 
     return {
@@ -113,66 +112,27 @@ export default function AssistantPage() {
   const handleAnalyze = async () => {
     if (!userInput.trim()) { toast.error('Please describe your issue'); return }
     setLoading(true); setFiledComplaintId(null)
-    const isMock = !geminiApiKey || geminiApiKey.startsWith('YOUR_')
-
-    if (isMock) {
-      await new Promise(r => setTimeout(r, 1400))
-      const mock = buildMockResponse(userInput)
-      // Load reward data if that intent
-      if (mock.intentType === 'reward_balance' && user) {
-        const [bal, txns] = await Promise.all([getUserBalance(user.id), getRewardTransactions(user.id)])
-        setRewardData({ balance: bal, transactions: txns })
-      }
-      setResponse(mock); setStep('result'); setLoading(false)
-      toast.success('AI has generated your response! (Demo Mode)')
-      return
-    }
 
     try {
-      const genAI = new GoogleGenerativeAI(geminiApiKey!)
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" })
-      const prompt = `You are an AI civic assistant for Indian cities. The citizen says:
+      const res = await fetch('/api/ai/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userInput }),
+      })
+      const data = await res.json()
 
-"${userInput}"
+      let finalResponse: AssistantResponse
+      if (data.fallback || !data.intentType) {
+        finalResponse = buildMockResponse(userInput)
+      } else {
+        finalResponse = data as AssistantResponse
+      }
 
-Classify the intent:
-- "complaint": Reporting a civic issue (kachra, pothole, light, drain, water, etc.)
-- "locate_dustbin": Asking for nearest dustbin or recycling point
-- "educational": Asking how to recycle, compost, or handle waste at home
-- "track_complaint": Asking about status of a filed complaint
-- "reward_balance": Asking about their points or reward balance
-- "general": Anything else
-
-Return ONLY valid JSON (no markdown):
-{
-  "intentType": "complaint",
-  "category": "Waste Management",
-  "severity": "High",
-  "authority": "Lucknow Municipal Corporation",
-  "authorityContact": "1533",
-  "complaintLetter": "Formal letter...",
-  "emailDraft": "Subject: ...\\n\\nBody...",
-  "tweetDraft": "@nagarnigamlko Tweet text under 280 chars #CleanLucknow",
-  "suggestedActions": ["Action 1", "Action 2", "Action 3"],
-  "estimatedResolutionTime": "3-5 working days",
-  "relatedDepartments": ["Dept 1", "Dept 2"],
-  "extractedLocation": "Gomti Nagar, Ward 12",
-  "extractedWasteType": "Plastic Waste",
-  "extractedQuantity": "Estimated 10 kg",
-  "educationalAnswer": "For educational intent: full structured guide in markdown. Empty string otherwise.",
-  "dustbinsList": [
-    {"name":"Nagar Nigam Smart Bin","type":"Dry Waste (Blue)","location":"Sector 12 Crossing","distance":"200m","lat":26.847,"lng":80.946},
-    {"name":"Compost Bin","type":"Wet Waste (Green)","location":"Park Gate","distance":"400m","lat":26.848,"lng":80.949}
-  ]
-}`
-      const result = await model.generateContent(prompt)
-      let text = result.response.text().replace(/```json/g, '').replace(/```/g, '').trim()
-      const parsed = JSON.parse(text) as AssistantResponse
-      if (parsed.intentType === 'reward_balance' && user) {
+      if (finalResponse.intentType === 'reward_balance' && user) {
         const [bal, txns] = await Promise.all([getUserBalance(user.id), getRewardTransactions(user.id)])
         setRewardData({ balance: bal, transactions: txns })
       }
-      setResponse(parsed); setStep('result')
+      setResponse(finalResponse); setStep('result')
       toast.success('AI has generated your response!')
     } catch (err) {
       const mock = buildMockResponse(userInput)
