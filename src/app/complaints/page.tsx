@@ -8,7 +8,7 @@ import Link from 'next/link'
 
 const STATUS_STEPS = [
   { name: 'Reported', desc: 'Complaint registered in municipal database' },
-  { name: 'AI Classified', desc: 'Gemini 1.5 analyzed category & severity' },
+  { name: 'AI Classified', desc: 'Gemini 2.5 Flash analyzed category & severity' },
   { name: 'Admin Verified', desc: 'Municipal zonal officer verified report' },
   { name: 'In Progress', desc: 'Sanitation team or volunteer dispatched' },
   { name: 'Resolved', desc: 'Site cleared with verified completion' }

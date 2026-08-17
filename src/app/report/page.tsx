@@ -670,7 +670,7 @@ export default function ReportPage() {
                 <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
                   <span>Step 3</span> <span className="text-slate-500">/ 4</span> — AI Classification Results
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">Verified by Gemini 1.5 Flash multimodal vision analysis.</p>
+                <p className="text-xs text-slate-400 mt-1">Verified by Gemini 2.5 Flash multimodal vision analysis.</p>
               </div>
               <Button variant="ghost" size="sm" onClick={() => setCurrentStep(2)} className="text-slate-400 hover:text-slate-200">
                 <ArrowLeft className="h-4 w-4 mr-1" /> Edit Details
@@ -832,7 +832,7 @@ export default function ReportPage() {
                       </span>
                     </div>
                     <span className="text-xs bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-slate-400">
-                      Model: Gemini 1.5 Flash
+                      Model: Gemini 2.5 Flash
                     </span>
                   </div>
 

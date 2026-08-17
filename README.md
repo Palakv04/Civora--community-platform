@@ -47,7 +47,7 @@ Citizen
 | :-: | :--- | :--- | :---: |
 | 1 | 📢 **Report Civic Issue** | Geo-tagged photo submission for routine waste & cleanliness issues | ✅ Active |
 | 2 | 🚨 **Emergency Civic Reporting** | High-priority hazard reporting (Open Manholes, Fallen Wires, Pipeline Bursts, Fires) | ✅ Active |
-| 3 | 🤖 **AI Waste Classification** | Multimodal image analysis & severity scoring via Gemini 1.5 Flash | ✅ Active |
+| 3 | 🤖 **AI Waste Classification** | Multimodal image analysis & severity scoring via Gemini 2.5 Flash | ✅ Active |
 | 4 | 🗺️ **Live Issue Map** | Interactive Leaflet + OpenStreetMap spatial visualization with heatmaps | ✅ Active |
 | 5 | 🚛 **Waste Collection** | Worker task claiming, status workflow, and after-photo verification | ✅ Active |
 | 6 | 📋 **My Complaints** | Database-backed status tracking with dynamic QR codes | ✅ Active |
@@ -82,7 +82,7 @@ Dedicated high-priority channel for critical public infrastructure hazards — *
 **"What happens after a citizen reports a waste issue?"**
 
 1. **Citizen Submission**: A citizen uploads a photo of a civic issue and captures *real GPS coordinates*.
-2. **AI Inference**: **Google Gemini 1.5 Flash** classifies the waste type (*e.g. Plastic*), assesses severity (*High*), and outputs a model-generated confidence score.
+2. **AI Inference**: **Google Gemini 2.5 Flash** classifies the waste type (*e.g. Plastic*), assesses severity (*High*), and outputs a model-generated confidence score.
 3. **Database Record**: The record is saved in **PostgreSQL** with a unique tracking code: `CIV-2026-00421`.
 4. **Municipal View**: The issue appears on the **Live Issue Map** and **Admin Dashboard** on next load/refresh.
 5. **Worker Dispatch**: A municipal worker claims the task (`Reported` → `Assigned` → `In Progress`).
@@ -200,7 +200,7 @@ sequenceDiagram
     autonumber
     actor Citizen
     participant Client as Next.js 14 App (App Router)
-    participant Gemini as Gemini 1.5 Flash Vision
+    participant Gemini as Gemini 2.5 Flash Vision
     participant DB as PostgreSQL (Neon DB + Drizzle)
     actor Admin as Municipal Admin / Volunteer
 
@@ -225,7 +225,7 @@ sequenceDiagram
 | :--- | :--- | :--- |
 | **00:00 - 00:10** | **The Problem** | *"Civic grievance redressal is often broken — issues get lost in bureaucratic silos with zero transparency and no citizen incentives."* |
 | **00:10 - 00:25** | **Introducing Civora** | *"Civora bridges citizens, AI vision, and municipal administration into a single real-time collaborative platform."* |
-| **00:25 - 00:45** | **Flagship 4-Step Report** | *[Shows 4-step wizard]* *"Citizen uploads a photo, GPS is auto-captured, Gemini 1.5 analyzes severity instantly, and a trackable complaint ID is generated."* |
+| **00:25 - 00:45** | **Flagship 4-Step Report** | *[Shows 4-step wizard]* *"Citizen uploads a photo, GPS is auto-captured, Gemini 2.5 Flash analyzes severity instantly, and a trackable complaint ID is generated."* |
 | **00:45 - 01:05** | **Spatial Map & Hotspots** | *[Shows interactive Leaflet Map]* *"Municipal admins filter active hotspots by category and severity with predictive overflow intelligence."* |
 | **01:05 - 01:20** | **Admin & Volunteer Action** | *[Shows Admin Dispatch & Volunteer Dashboard]* *"Admins verify issues and dispatch workers. Volunteers claim tasks, submit after-cleanup proof, and resolve the queue."* |
 | **01:20 - 01:30** | **Points & Verification** | *[Shows transparent timeline & XP rewards]* *"Idempotent reward transactions award XP, updating public leaderboards and closing the loop."* |
@@ -235,7 +235,7 @@ sequenceDiagram
 ## 🛠️ Tech Stack & Architecture
 
 - **Frontend**: Next.js 14 (App Router), React 18, TailwindCSS, Lucide Icons, Framer Motion
-- **AI Engine**: Google Gemini 1.5 Flash Vision API (multimodal waste image analysis)
+- **AI Engine**: Google Gemini 2.5 Flash Vision API (multimodal waste image analysis)
 - **Database & ORM**: PostgreSQL (Neon Serverless DB) + Drizzle ORM
 - **Spatial Engine**: Leaflet, CartoDB Tiles, OpenStreetMap Nominatim Geocoding
 - **Session & Auth**: Email & Password Authentication (SHA-256 salted hash), Local Storage Session Control

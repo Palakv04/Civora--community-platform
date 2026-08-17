@@ -176,7 +176,7 @@ export default function Home() {
   const videoScenes = [
     { time: '0:00 - 0:10', title: 'Platform Overview', desc: 'Civora is an AI-powered community action platform designed to help citizens report and resolve civic issues seamlessly.' },
     { time: '0:10 - 0:25', title: 'Report Civic Issue', desc: 'Citizen snaps a photo of road damage or garbage dump with auto GPS pin drop.' },
-    { time: '0:25 - 0:40', title: 'AI Classification', desc: 'Google Gemini 1.5 Flash detects issue severity, category, and suggested municipal action in real time.' },
+    { time: '0:25 - 0:40', title: 'AI Classification', desc: 'Google Gemini 2.5 Flash detects issue severity, category, and suggested municipal action in real time.' },
     { time: '0:40 - 0:50', title: 'Live Hotspots & Heatmap', desc: 'Spatial risk mapping aggregates citizen reports onto an interactive city map.' },
     { time: '0:50 - 1:05', title: 'Admin Verification & Worker Dispatch', desc: 'Municipal administrator reviews complaint, verifies authenticity, and assigns a sanitation worker.' },
     { time: '1:05 - 1:15', title: 'Volunteer Action & After-Photo', desc: 'Community volunteer adopts task, executes cleanup, and uploads before/after verification.' },
@@ -690,7 +690,7 @@ export default function Home() {
           <p>© {new Date().getFullYear()} Civora Civic Tech Platform. Open Architecture.</p>
           <div className="flex gap-4 text-xs font-mono">
             <span className="text-emerald-400">● Systems Operational</span>
-            <span>PostgreSQL · Gemini 1.5 · Leaflet</span>
+            <span>PostgreSQL · Gemini 2.5 Flash · Leaflet</span>
           </div>
         </div>
       </footer>
