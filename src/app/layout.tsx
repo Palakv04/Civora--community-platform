@@ -26,7 +26,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     <body className={`${inter.className} min-h-screen dark-mesh-bg flex flex-col`}>
       <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} totalEarnings={balance} />
       <div className="flex flex-1">
-        <Sidebar open={sidebarOpen} />
+        <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <main className="flex-1 p-4 lg:p-8 lg:pl-72 transition-all duration-300 min-w-0">
           {pathname !== "/" && !isAuthenticated ? (
             <div className="min-h-[70vh] flex flex-col items-center justify-center p-4">

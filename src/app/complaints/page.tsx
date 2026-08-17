@@ -221,7 +221,7 @@ export default function ComplaintsPage() {
                         <div key={i} className={`h-1.5 flex-1 rounded-full transition-all ${i <= idx ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'}`} />
                       ))}
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">{STATUS_STEPS[idx]} — Step {idx + 1} of 5</p>
+                    <p className="text-xs text-slate-500 mt-1">{STATUS_STEPS[idx].name} — Step {idx + 1} of 5</p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-xs text-slate-500">{new Date(r.createdAt).toLocaleDateString('en-IN')}</p>

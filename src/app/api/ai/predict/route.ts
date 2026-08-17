@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" })
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" })
     const prompt = `Predict garbage accumulation risk for the area: "${customArea}" in an Indian city. Return ONLY valid JSON (no markdown):
 {"area":"${customArea}","ward":"Ward X","riskPercentage":75,"riskLevel":"High","predictedDays":4,"factors":["High density","Multiple food stalls"],"recommendation":"Deploy additional vehicle and install 3 new bins","wasteTypes":["Food waste","Plastic"],"weather":"Hot and humid","populationDensity":"High density","upcomingFestivals":"Check local calendar","historicalComplaintsCount":8}`
 

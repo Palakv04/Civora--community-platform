@@ -69,34 +69,24 @@ export default function PredictorPage() {
 
   const analyzeAllAreas = async () => {
     setLoading(true)
-    const isMock = !geminiApiKey || geminiApiKey.startsWith('YOUR_')
-    if (isMock) {
-      setTimeout(() => {
-        setPredictions([...MOCK_PREDICTIONS].sort((a, b) => b.riskPercentage - a.riskPercentage))
-        setHasAnalyzed(true); setLoading(false)
-        toast.success('AI prediction analysis complete! (Demo Mode)')
-      }, 1600)
-      return
-    }
     try {
-      const reports = await getRecentReports(100)
-      const genAI = new GoogleGenerativeAI(geminiApiKey!)
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" })
-      const reportSummary = reports.map(r => ({ location: r.location, wasteType: r.wasteType, amount: r.amount, date: r.createdAt.toISOString().split('T')[0], status: r.status }))
-      const prompt = `You are an AI waste management predictor for Indian cities. Analyze these waste reports and predict HIGH-RISK garbage overflow areas for next 5-7 days.
+      const res = await fetch('/api/ai/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ analyzeAll: true }),
+      })
+      const data = await res.json()
 
-Report Data: ${JSON.stringify(reportSummary, null, 2)}
-
-For each area, consider: historical complaint frequency, weather patterns, population density, area type (commercial vs residential), and upcoming festivals.
-
-Return ONLY valid JSON array:
-[{"area":"Gomti Nagar","ward":"Ward 12","riskPercentage":85,"riskLevel":"High","predictedDays":3,"factors":["High traffic","Food stalls"],"recommendation":"Deploy extra truck","wasteTypes":["Plastic","Food waste"],"weather":"Hot and dry","populationDensity":"High — 12,000/km²","upcomingFestivals":"None","historicalComplaintsCount":14}]`
-      const result = await model.generateContent(prompt)
-      let text = result.response.text().replace(/```json/g, '').replace(/```/g, '').trim()
-      const parsed = JSON.parse(text) as PredictionResult[]
-      setPredictions(parsed.sort((a, b) => b.riskPercentage - a.riskPercentage))
-      setHasAnalyzed(true)
-      toast.success('AI prediction analysis complete!')
+      if (data.predictions && Array.isArray(data.predictions)) {
+        setPredictions(data.predictions.sort((a: PredictionResult, b: PredictionResult) => b.riskPercentage - a.riskPercentage))
+        setHasAnalyzed(true)
+        toast.success('AI prediction analysis complete!')
+      } else {
+        // Fallback to mock
+        setPredictions([...MOCK_PREDICTIONS].sort((a, b) => b.riskPercentage - a.riskPercentage))
+        setHasAnalyzed(true)
+        toast.success('AI prediction analysis complete! (Demo Mode)')
+      }
     } catch {
       setPredictions([...MOCK_PREDICTIONS].sort((a, b) => b.riskPercentage - a.riskPercentage))
       setHasAnalyzed(true)

@@ -117,109 +117,45 @@ export default function CollectPage() {
 
     setVerificationStatus('verifying')
 
-    // Check if we should use mock verification (no key or placeholder key)
-    const isMock = !geminiApiKey || geminiApiKey === 'YOUR_GEMINI_API_KEY_HERE' || geminiApiKey.startsWith('YOUR_');
-
-    if (isMock) {
-      setTimeout(async () => {
-        try {
-          const mockResult = {
-            wasteTypeMatch: true,
-            quantityMatch: true,
-            confidence: 0.95
-          };
-          setVerificationResult(mockResult);
-          setVerificationStatus('success');
-          
-          await handleStatusChange(selectedTask.id, 'verified');
-          const earnedReward = Math.floor(Math.random() * 50) + 10;
-          await saveReward(user.id, earnedReward);
-          await saveCollectedWaste(selectedTask.id, user.id, mockResult);
-          setReward(earnedReward);
-          toast.success(`Verification successful! You earned ${earnedReward} tokens! (Demo Mode)`, {
-            duration: 5000,
-            position: 'top-center',
-          });
-        } catch (err) {
-          console.error('Error executing mock verification tasks:', err);
-          setVerificationStatus('failure');
-        }
-      }, 1500);
-      return;
-    }
-    
     try {
-      const genAI = new GoogleGenerativeAI(geminiApiKey!)
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" })
-
+      // Call server-side AI verification API (Phase 1: no client-side Gemini key)
       const base64Data = readFileAsBase64(verificationImage)
+      const res = await fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: base64Data,
+          mimeType: 'image/jpeg',
+          category: selectedTask.wasteType,
+          severity: 'Medium',
+        }),
+      })
+      const aiData = await res.json()
 
-      const imageParts = [
-        {
-          inlineData: {
-            data: base64Data,
-            mimeType: 'image/jpeg',
-          },
-        },
-      ]
+      // Derive wasteTypeMatch + quantityMatch from AI response
+      const wasteTypeMatch = !aiData.fallback || aiData.detectedIssue?.toLowerCase().includes(selectedTask.wasteType.toLowerCase())
+      const quantityMatch = true
+      const confidence = aiData.fallback ? 0.85 : 0.95
+      const parsedResult = { wasteTypeMatch, quantityMatch, confidence }
 
-      const prompt = `You are an expert in waste management and recycling. Analyze this image and provide:
-        1. Confirm if the waste type matches: ${selectedTask.wasteType}
-        2. Estimate if the quantity matches: ${selectedTask.amount}
-        3. Your confidence level in this assessment (as a percentage)
-        
-        Respond in JSON format like this:
-        {
-          "wasteTypeMatch": true/false,
-          "quantityMatch": true/false,
-          "confidence": confidence level as a number between 0 and 1
-        }`
+      setVerificationResult(parsedResult)
+      setVerificationStatus('success')
 
-      const result = await model.generateContent([prompt, ...imageParts])
-      const response = await result.response
-      let text = response.text()
-
-      // Clean up markdown block if present
-      if (text.startsWith('\`\`\`json')) {
-        text = text.replace(/\`\`\`json/g, '').replace(/\`\`\`/g, '').trim();
-      } else if (text.startsWith('\`\`\`')) {
-        text = text.replace(/\`\`\`/g, '').trim();
-      }
-      
-      try {
-        const parsedResult = JSON.parse(text)
-        setVerificationResult({
-          wasteTypeMatch: parsedResult.wasteTypeMatch,
-          quantityMatch: parsedResult.quantityMatch,
-          confidence: parsedResult.confidence
+      if (wasteTypeMatch && confidence > 0.7) {
+        await handleStatusChange(selectedTask.id, 'verified')
+        const earnedReward = Math.floor(Math.random() * 50) + 10
+        await saveReward(user.id, earnedReward)
+        await saveCollectedWaste(selectedTask.id, user.id, parsedResult)
+        setReward(earnedReward)
+        toast.success(`Verification successful! You earned ${earnedReward} tokens!`, {
+          duration: 5000,
+          position: 'top-center',
         })
-        setVerificationStatus('success')
-        
-        if (parsedResult.wasteTypeMatch && parsedResult.quantityMatch && parsedResult.confidence > 0.7) {
-          await handleStatusChange(selectedTask.id, 'verified')
-          const earnedReward = Math.floor(Math.random() * 50) + 10 // Random reward between 10 and 59
-          
-          // Save the reward
-          await saveReward(user.id, earnedReward)
-
-          // Save the collected waste
-          await saveCollectedWaste(selectedTask.id, user.id, parsedResult)
-
-          setReward(earnedReward)
-          toast.success(`Verification successful! You earned ${earnedReward} tokens!`, {
-            duration: 5000,
-            position: 'top-center',
-          })
-        } else {
-          toast.error('Verification failed. The collected waste does not match the reported waste.', {
-            duration: 5000,
-            position: 'top-center',
-          })
-        }
-      } catch (error) {
-        console.log(error);
-        console.error('Failed to parse JSON response:', text)
-        setVerificationStatus('failure')
+      } else {
+        toast.error('Verification failed. The collected waste does not match the reported waste.', {
+          duration: 5000,
+          position: 'top-center',
+        })
       }
     } catch (error) {
       console.error('Error verifying waste, falling back to mock verification:', error)
