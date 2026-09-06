@@ -357,7 +357,7 @@ export default function ReportPage() {
       </div>
 
       {/* 4-Step Progress Indicator */}
-      <div className="grid grid-cols-4 gap-2 sm:gap-4 bg-slate-900/80 p-2 sm:p-4 rounded-2xl border border-slate-800 backdrop-blur-md">
+      <div className="grid grid-cols-4 gap-2 sm:gap-4 bg-white dark:bg-slate-900/80 p-2 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm backdrop-blur-md">
         {[
           { step: 1, title: 'Upload Image' },
           { step: 2, title: 'Issue Details' },
@@ -368,18 +368,18 @@ export default function ReportPage() {
             key={s.step}
             className={`flex flex-col sm:flex-row items-center gap-2 p-2.5 rounded-xl transition-all text-center sm:text-left ${
               currentStep === s.step 
-                ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold' 
+                ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-bold shadow-sm' 
                 : currentStep > s.step 
-                ? 'bg-slate-950/60 text-emerald-400 font-semibold' 
-                : 'text-slate-500'
+                ? 'bg-slate-100 dark:bg-slate-950/60 text-emerald-600 dark:text-emerald-400 font-semibold' 
+                : 'text-slate-400 dark:text-slate-500'
             }`}
           >
             <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${
               currentStep === s.step 
-                ? 'bg-emerald-500 text-slate-950 shadow-md' 
+                ? 'bg-emerald-500 text-white shadow-md' 
                 : currentStep > s.step 
-                ? 'bg-emerald-900 text-emerald-300' 
-                : 'bg-slate-800 text-slate-400'
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300' 
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
             }`}>
               {currentStep > s.step ? '✓' : s.step}
             </div>
@@ -389,16 +389,16 @@ export default function ReportPage() {
       </div>
 
       {/* Step Container Card */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-md space-y-6">
+      <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-xl backdrop-blur-md space-y-6">
 
         {/* ── STEP 1: UPLOAD IMAGE ── */}
         {currentStep === 1 && (
           <div className="space-y-6 animate-in fade-in duration-200">
             <div>
-              <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                <span>Step 1</span> <span className="text-slate-500">/ 4</span> — Capture or Upload Photo Evidence
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <span>Step 1</span> <span className="text-slate-400 dark:text-slate-500">/ 4</span> — Capture or Upload Photo Evidence
               </h2>
-              <p className="text-xs text-slate-400 mt-1">Provide direct on-site photo evidence of the civic issue.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Provide direct on-site photo evidence of the civic issue.</p>
             </div>
 
             {/* Dual Mode Action Buttons */}
@@ -407,19 +407,19 @@ export default function ReportPage() {
               <button
                 type="button"
                 onClick={() => startCamera('environment')}
-                className="p-6 rounded-3xl bg-gradient-to-br from-emerald-950/60 to-slate-900 border-2 border-emerald-500/50 hover:border-emerald-400 transition-all group flex flex-col items-center justify-center text-center space-y-3 h-full shadow-lg shadow-emerald-950/30 cursor-pointer text-left"
+                className="p-6 rounded-3xl bg-emerald-50/80 hover:bg-emerald-50 dark:bg-gradient-to-br dark:from-emerald-950/60 dark:to-slate-900 border-2 border-emerald-500/60 hover:border-emerald-500 transition-all group flex flex-col items-center justify-center text-center space-y-3 h-full shadow-md hover:shadow-lg cursor-pointer text-left"
               >
-                <div className="h-14 w-14 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="h-14 w-14 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center group-hover:scale-110 transition-transform">
                   <Camera className="h-7 w-7" />
                 </div>
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold mb-1">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold mb-1">
                     ⭐ RECOMMENDED (ON-SITE)
                   </div>
-                  <p className="text-base font-black text-slate-100">Take Photo with Camera</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Opens live camera viewfinder for direct capture</p>
+                  <p className="text-base font-black text-slate-900 dark:text-slate-100">Take Photo with Camera</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Opens live camera viewfinder for direct capture</p>
                 </div>
-                <div className="bg-emerald-600 group-hover:bg-emerald-500 text-white font-bold rounded-xl px-5 py-2 text-xs transition-colors mt-1">
+                <div className="bg-emerald-600 group-hover:bg-emerald-500 text-white font-bold rounded-xl px-5 py-2 text-xs transition-colors mt-1 shadow-md shadow-emerald-600/20">
                   Open Live Camera
                 </div>
               </button>
@@ -432,18 +432,18 @@ export default function ReportPage() {
                   onChange={handleFileChange} 
                   className="hidden" 
                 />
-                <div className="p-6 rounded-3xl bg-slate-950/60 border-2 border-slate-800 hover:border-slate-700 transition-all group flex flex-col items-center justify-center text-center space-y-3 h-full">
-                  <div className="h-14 w-14 rounded-2xl bg-slate-800 text-slate-300 border border-slate-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="p-6 rounded-3xl bg-slate-50/90 hover:bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all group flex flex-col items-center justify-center text-center space-y-3 h-full shadow-sm hover:shadow-md">
+                  <div className="h-14 w-14 rounded-2xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 flex items-center justify-center group-hover:scale-110 transition-transform">
                     <ImageIcon className="h-7 w-7" />
                   </div>
                   <div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-bold mb-1">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-bold mb-1">
                       GALLERY
                     </div>
-                    <p className="text-base font-bold text-slate-200">Upload from Gallery</p>
+                    <p className="text-base font-bold text-slate-900 dark:text-slate-200">Upload from Gallery</p>
                     <p className="text-xs text-slate-500 mt-0.5">Select photo from device storage</p>
                   </div>
-                  <Button type="button" variant="secondary" className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl px-5 py-2 text-xs pointer-events-none mt-1">
+                  <Button type="button" variant="secondary" className="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold rounded-xl px-5 py-2 text-xs pointer-events-none mt-1">
                     Browse Files
                   </Button>
                 </div>
@@ -454,7 +454,7 @@ export default function ReportPage() {
             <div 
               onDragOver={handleDragOver}
               onDrop={handleDrop}
-              className="border-2 border-dashed border-slate-800 hover:border-slate-700 rounded-2xl p-4 text-center bg-slate-950/30 transition-all text-xs text-slate-500 flex items-center justify-center gap-2"
+              className="border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-slate-700 rounded-2xl p-4 text-center bg-slate-50 dark:bg-slate-950/30 transition-all text-xs text-slate-600 dark:text-slate-500 flex items-center justify-center gap-2"
             >
               <Upload className="h-4 w-4 text-slate-400" />
               <span>Or drag and drop an on-site photo here (JPG, PNG, WEBP up to 10MB)</span>
@@ -551,25 +551,25 @@ export default function ReportPage() {
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="flex justify-between items-center">
               <div>
-                <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                  <span>Step 2</span> <span className="text-slate-500">/ 4</span> — Issue Details
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <span>Step 2</span> <span className="text-slate-400 dark:text-slate-500">/ 4</span> — Issue Details
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">Provide category and location context for municipal dispatch.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Provide category and location context for municipal dispatch.</p>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setCurrentStep(1)} className="text-slate-400 hover:text-slate-200">
+              <Button variant="ghost" size="sm" onClick={() => setCurrentStep(1)} className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
                 <ArrowLeft className="h-4 w-4 mr-1" /> Change Image
               </Button>
             </div>
 
             {/* Image Preview Snippet */}
             {preview && (
-              <div className="flex items-center gap-4 bg-slate-950 p-3 rounded-2xl border border-slate-800">
-                <img src={preview} alt="Preview" className="h-16 w-16 object-cover rounded-xl border border-slate-800" />
+              <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-950 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <img src={preview} alt="Preview" className="h-16 w-16 object-cover rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm" />
                 <div className="flex-1">
-                  <p className="text-xs font-bold text-slate-200">Photo attached successfully</p>
-                  <p className="text-[11px] text-emerald-400">Ready for AI analysis</p>
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Photo attached successfully</p>
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">Ready for AI analysis</p>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => { setFile(null); setPreview(null); setCurrentStep(1); }} className="text-slate-400 hover:text-red-400">
+                <Button variant="ghost" size="sm" onClick={() => { setFile(null); setPreview(null); setCurrentStep(1); }} className="text-slate-400 hover:text-red-500">
                   <X className="h-4 w-4" />
                 </Button>
               </div>
@@ -578,11 +578,11 @@ export default function ReportPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Category */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Issue Category</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">Issue Category</label>
                 <select 
                   value={category} 
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="Garbage Accumulation">🗑️ Garbage Accumulation</option>
                   <option value="Road Damage & Pothole">🚧 Road Damage & Pothole</option>
@@ -595,11 +595,11 @@ export default function ReportPage() {
 
               {/* Severity */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Severity Level</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">Severity Level</label>
                 <select 
                   value={severity} 
                   onChange={(e) => setSeverity(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="Low">🟢 Low (Routine maintenance)</option>
                   <option value="Medium">🟡 Medium (Requires attention)</option>
@@ -612,35 +612,35 @@ export default function ReportPage() {
             {/* Location with Auto GPS */}
             <div>
               <div className="flex justify-between items-center mb-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">Location</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Location</label>
                 <button 
                   type="button" 
                   onClick={handleDetectGPS} 
                   disabled={isDetectingLocation}
-                  className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1"
+                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 font-bold flex items-center gap-1"
                 >
                   <MapPin className="h-3.5 w-3.5" />
                   {isDetectingLocation ? 'Detecting GPS...' : 'Auto-detect GPS'}
                 </button>
               </div>
               <input 
-                type="text"
-                value={location}
+                type="text" 
+                value={location} 
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Enter street or area landmark"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
               />
             </div>
 
             {/* Description */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Description (Optional)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">Description (Optional)</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={2}
                 placeholder="Add any specific context (e.g. near gate #2, overflowing for 3 days)..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
               />
             </div>
 
@@ -667,37 +667,37 @@ export default function ReportPage() {
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="flex justify-between items-center">
               <div>
-                <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                  <span>Step 3</span> <span className="text-slate-500">/ 4</span> — AI Classification Results
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <span>Step 3</span> <span className="text-slate-400 dark:text-slate-500">/ 4</span> — AI Classification Results
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">Verified by Gemini 2.5 Flash multimodal vision analysis.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Verified by Gemini 2.5 Flash multimodal vision analysis.</p>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setCurrentStep(2)} className="text-slate-400 hover:text-slate-200">
+              <Button variant="ghost" size="sm" onClick={() => setCurrentStep(2)} className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
                 <ArrowLeft className="h-4 w-4 mr-1" /> Edit Details
               </Button>
             </div>
 
             {/* ── CASE 1A: STOCK / STAGED PHOTO REJECTION ── */}
             {aiResult?.rejectionType === 'STOCK_OR_STAGED' || aiResult?.isStockOrStaged ? (
-              <div className="bg-red-950/40 border-2 border-red-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
-                <div className="flex items-center gap-3 text-red-400 border-b border-red-500/20 pb-4">
-                  <div className="p-2.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400">
+              <div className="bg-red-50 dark:bg-red-950/40 border-2 border-red-400/50 dark:border-red-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                <div className="flex items-center gap-3 text-red-600 dark:text-red-400 border-b border-red-200 dark:border-red-500/20 pb-4">
+                  <div className="p-2.5 rounded-2xl bg-red-100 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 text-red-600 dark:text-red-400">
                     <ShieldAlert className="h-7 w-7" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-red-300">Invalid Image: Stock / Staged Photo</h3>
-                    <p className="text-xs text-red-400/90 mt-0.5">Isolated studio graphics and staged stock images are rejected</p>
+                    <h3 className="text-xl font-black text-red-700 dark:text-red-300">Invalid Image: Stock / Staged Photo</h3>
+                    <p className="text-xs text-red-600/90 dark:text-red-400/90 mt-0.5">Isolated studio graphics and staged stock images are rejected</p>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="bg-slate-950/80 p-4 rounded-2xl border border-red-500/20 space-y-2">
-                    <p className="text-sm font-semibold text-slate-200">
+                  <div className="bg-white dark:bg-slate-950/80 p-4 rounded-2xl border border-red-200 dark:border-red-500/20 space-y-2">
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                       Please upload an authentic, direct photo taken on-site at the civic location rather than a studio or stock photo.
                     </p>
                     {aiResult?.reason && (
-                      <p className="text-xs text-red-400/90 leading-relaxed">
-                        <span className="font-bold text-red-300">Detection Detail: </span>
+                      <p className="text-xs text-red-600 dark:text-red-400/90 leading-relaxed">
+                        <span className="font-bold text-red-700 dark:text-red-300">Detection Detail: </span>
                         {aiResult.reason}
                       </p>
                     )}
@@ -715,25 +715,25 @@ export default function ReportPage() {
               </div>
             ) : /* ── CASE 1B: SCREENSHOT / VIDEO FRAME REJECTION ── */
             aiResult?.rejectionType === 'SCREENSHOT_OR_MEDIA' || aiResult?.isScreenshot ? (
-              <div className="bg-red-950/40 border-2 border-red-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
-                <div className="flex items-center gap-3 text-red-400 border-b border-red-500/20 pb-4">
-                  <div className="p-2.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400">
+              <div className="bg-red-50 dark:bg-red-950/40 border-2 border-red-400/50 dark:border-red-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                <div className="flex items-center gap-3 text-red-600 dark:text-red-400 border-b border-red-200 dark:border-red-500/20 pb-4">
+                  <div className="p-2.5 rounded-2xl bg-red-100 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 text-red-600 dark:text-red-400">
                     <ShieldAlert className="h-7 w-7" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-red-300">Invalid Image: Screenshot Detected</h3>
-                    <p className="text-xs text-red-400/90 mt-0.5">Video playback frames and social media captures are rejected</p>
+                    <h3 className="text-xl font-black text-red-700 dark:text-red-300">Invalid Image: Screenshot Detected</h3>
+                    <p className="text-xs text-red-600/90 dark:text-red-400/90 mt-0.5">Video playback frames and social media captures are rejected</p>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="bg-slate-950/80 p-4 rounded-2xl border border-red-500/20 space-y-2">
-                    <p className="text-sm font-semibold text-slate-200">
+                  <div className="bg-white dark:bg-slate-950/80 p-4 rounded-2xl border border-red-200 dark:border-red-500/20 space-y-2">
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                       Please upload a direct, on-site photo. Screenshots of YouTube videos, news reports, and social media aren't accepted.
                     </p>
                     {aiResult?.reason && (
-                      <p className="text-xs text-red-400/90 leading-relaxed">
-                        <span className="font-bold text-red-300">Detection Detail: </span>
+                      <p className="text-xs text-red-600 dark:text-red-400/90 leading-relaxed">
+                        <span className="font-bold text-red-700 dark:text-red-300">Detection Detail: </span>
                         {aiResult.reason}
                       </p>
                     )}
@@ -751,25 +751,25 @@ export default function ReportPage() {
               </div>
             ) : /* ── CASE 2: NON-CIVIC SUBJECT REJECTION (Pet, food, selfie, indoor) ── */
             aiResult?.isCivicIssue === false || aiResult?.rejectionType === 'UNRELATED_CONTENT' ? (
-              <div className="bg-red-950/40 border-2 border-red-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
-                <div className="flex items-center gap-3 text-red-400 border-b border-red-500/20 pb-4">
-                  <div className="p-2.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400">
+              <div className="bg-red-50 dark:bg-red-950/40 border-2 border-red-400/50 dark:border-red-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                <div className="flex items-center gap-3 text-red-600 dark:text-red-400 border-b border-red-200 dark:border-red-500/20 pb-4">
+                  <div className="p-2.5 rounded-2xl bg-red-100 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 text-red-600 dark:text-red-400">
                     <AlertCircle className="h-7 w-7" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-red-300">No Civic Issue Detected</h3>
-                    <p className="text-xs text-red-400/90 mt-0.5">Uploaded photo does not depict recognized public infrastructure issues</p>
+                    <h3 className="text-xl font-black text-red-700 dark:text-red-300">No Civic Issue Detected</h3>
+                    <p className="text-xs text-red-600/90 dark:text-red-400/90 mt-0.5">Uploaded photo does not depict recognized public infrastructure issues</p>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="bg-slate-950/80 p-4 rounded-2xl border border-red-500/20 space-y-2">
-                    <p className="text-sm font-semibold text-slate-200">
+                  <div className="bg-white dark:bg-slate-950/80 p-4 rounded-2xl border border-red-200 dark:border-red-500/20 space-y-2">
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                       Civora accepts photos of roads, waste, drainage, water leakage, or streetlights. Photos of pets, meals, selfies, or indoor items cannot be filed.
                     </p>
                     {aiResult?.reason && (
-                      <p className="text-xs text-red-400/90 leading-relaxed">
-                        <span className="font-bold text-red-300">AI Observation: </span>
+                      <p className="text-xs text-red-600 dark:text-red-400/90 leading-relaxed">
+                        <span className="font-bold text-red-700 dark:text-red-300">AI Observation: </span>
                         {aiResult.reason}
                       </p>
                     )}
@@ -787,24 +787,24 @@ export default function ReportPage() {
               </div>
             ) : /* ── CASE 3: UNCLEAR / LOW CONFIDENCE (< 75%) ── */
             (aiResult?.rejectionType === 'UNREADABLE_IMAGE' || (aiResult?.confidence && aiResult.confidence < 0.75)) ? (
-              <div className="bg-amber-950/40 border-2 border-amber-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
-                <div className="flex items-center gap-3 text-amber-400 border-b border-amber-500/20 pb-4">
-                  <div className="p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400/50 dark:border-amber-500/40 rounded-3xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 border-b border-amber-200 dark:border-amber-500/20 pb-4">
+                  <div className="p-2.5 rounded-2xl bg-amber-100 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-600 dark:text-amber-400">
                     <AlertCircle className="h-7 w-7" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-amber-300">Image Unclear (Low Confidence)</h3>
-                    <p className="text-xs text-amber-400/90 mt-0.5">Confidence: {(aiResult.confidence ? aiResult.confidence * 100 : 50).toFixed(0)}% (Requires ≥ 75% to register)</p>
+                    <h3 className="text-xl font-black text-amber-800 dark:text-amber-300">Image Unclear (Low Confidence)</h3>
+                    <p className="text-xs text-amber-700/90 dark:text-amber-400/90 mt-0.5">Confidence: {(aiResult.confidence ? aiResult.confidence * 100 : 50).toFixed(0)}% (Requires ≥ 75% to register)</p>
                   </div>
                 </div>
 
-                <div className="bg-slate-950/80 p-4 rounded-2xl border border-amber-500/20 space-y-2">
-                  <p className="text-sm font-semibold text-slate-200">
+                <div className="bg-white dark:bg-slate-950/80 p-4 rounded-2xl border border-amber-200 dark:border-amber-500/20 space-y-2">
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                     The photo is too blurry, dark, or distant for verified AI classification. Please provide a clearer angle.
                   </p>
                   {aiResult?.reason && (
-                    <p className="text-xs text-amber-300/90 leading-relaxed">
-                      <span className="font-bold text-amber-200">Reason: </span>
+                    <p className="text-xs text-amber-700 dark:text-amber-300/90 leading-relaxed">
+                      <span className="font-bold text-amber-800 dark:text-amber-200">Reason: </span>
                       {aiResult.reason}
                     </p>
                   )}
@@ -823,30 +823,30 @@ export default function ReportPage() {
               /* ── CASE 4: VALID DIRECT CIVIC PHOTO (CONFIDENCE >= 75%) ── */
               <>
                 {/* AI Results Box */}
-                <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-850 pb-4">
+                <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-850 pb-4">
                     <div className="flex items-center gap-2">
-                      <div className="h-3 w-3 rounded-full bg-emerald-400 animate-pulse"></div>
-                      <span className="text-xs font-mono font-bold text-emerald-400">
+                      <div className="h-3 w-3 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></div>
+                      <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
                         AI CONFIDENCE: {(aiResult?.confidence ? aiResult.confidence * 100 : 92).toFixed(0)}%
                       </span>
                     </div>
-                    <span className="text-xs bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-slate-400">
+                    <span className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 font-medium">
                       Model: Gemini 2.5 Flash
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
+                    <div className="bg-white dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
                       <p className="text-xs text-slate-500 font-semibold uppercase">Detected Issue</p>
-                      <p className="text-lg font-black text-slate-100 mt-1">{aiResult?.category || aiResult?.detectedIssue || category}</p>
+                      <p className="text-lg font-black text-slate-900 dark:text-slate-100 mt-1">{aiResult?.category || aiResult?.detectedIssue || category}</p>
                     </div>
 
-                    <div className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
+                    <div className="bg-white dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
                       <p className="text-xs text-slate-500 font-semibold uppercase">Assessed Severity</p>
                       <p className={`text-lg font-black mt-1 ${
-                        (aiResult?.severity || severity) === 'Critical' ? 'text-red-400' :
-                        (aiResult?.severity || severity) === 'High' ? 'text-orange-400' : 'text-yellow-400'
+                        (aiResult?.severity || severity) === 'Critical' ? 'text-red-500' :
+                        (aiResult?.severity || severity) === 'High' ? 'text-orange-500' : 'text-amber-500'
                       }`}>
                         {aiResult?.severity || severity}
                       </p>
@@ -854,25 +854,25 @@ export default function ReportPage() {
                   </div>
 
                   {aiResult?.reason && (
-                    <div className="bg-slate-900/40 p-4 rounded-2xl border border-slate-850">
+                    <div className="bg-white dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-850">
                       <p className="text-xs text-slate-500 font-semibold uppercase">Observation</p>
-                      <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                      <p className="text-xs text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
                         {aiResult.reason}
                       </p>
                     </div>
                   )}
 
-                  <div className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 space-y-1">
+                  <div className="bg-white dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 shadow-sm">
                     <p className="text-xs text-slate-500 font-semibold uppercase">Suggested Action</p>
-                    <p className="text-sm font-bold text-emerald-400">
+                    <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
                       {aiResult?.suggestedAction || 'Municipal waste collection and site clearance required'}
                     </p>
                   </div>
 
                   {aiResult?.disposalInstruction && (
-                    <div className="bg-slate-900/40 p-4 rounded-2xl border border-slate-850">
+                    <div className="bg-white dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-850">
                       <p className="text-xs text-slate-500 font-semibold uppercase">Disposal / Remediation Instruction</p>
-                      <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                      <p className="text-xs text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
                         {aiResult.disposalInstruction}
                       </p>
                     </div>
@@ -903,43 +903,43 @@ export default function ReportPage() {
         {/* ── STEP 4: SUBMITTED CONFIRMATION ── */}
         {currentStep === 4 && submittedReport && (
           <div className="text-center space-y-6 animate-in fade-in zoom-in-95 duration-200 py-4">
-            <div className="inline-flex p-4 rounded-3xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 shadow-xl shadow-emerald-500/10">
+            <div className="inline-flex p-4 rounded-3xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 shadow-xl shadow-emerald-500/10">
               <CheckCircle2 className="h-12 w-12" />
             </div>
 
             <div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-100">
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">
                 ✅ Issue Reported Successfully!
               </h2>
-              <p className="text-slate-400 text-sm mt-1">
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
                 Your complaint has been filed in the municipal queue and assigned a tracking ID.
               </p>
             </div>
 
             {/* Complaint ID Card */}
-            <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 max-w-md mx-auto text-left space-y-4">
-              <div className="flex justify-between items-center border-b border-slate-850 pb-3">
-                <span className="text-xs font-semibold text-slate-400 uppercase">Complaint ID</span>
-                <span className="text-xl font-black font-mono text-emerald-400">{submittedReport.complaintId || 'CIV-1024'}</span>
+            <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md mx-auto text-left space-y-4 shadow-xl">
+              <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-850 pb-3">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Complaint ID</span>
+                <span className="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400">{submittedReport.complaintId || 'CIV-1024'}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Category</span>
-                <span className="font-bold text-slate-200">{submittedReport.wasteType || category}</span>
+                <span className="text-slate-500 dark:text-slate-400">Category</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">{submittedReport.wasteType || category}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Location</span>
-                <span className="font-bold text-slate-200">{submittedReport.location || location}</span>
+                <span className="text-slate-500 dark:text-slate-400">Location</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">{submittedReport.location || location}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Initial Status</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 font-bold">
+                <span className="text-slate-500 dark:text-slate-400">Initial Status</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-bold">
                   Reported / Filed
                 </span>
               </div>
 
               {/* Dynamic QR Code */}
-              <div className="pt-3 flex flex-col items-center justify-center border-t border-slate-850">
-                <div className="bg-white p-2 rounded-2xl shadow-inner mb-2">
+              <div className="pt-3 flex flex-col items-center justify-center border-t border-slate-200 dark:border-slate-850">
+                <div className="bg-white p-2 rounded-2xl shadow-inner mb-2 border border-slate-200 dark:border-transparent">
                   <canvas ref={canvasRef} />
                 </div>
                 <span className="text-[10px] font-mono text-slate-500">Scan to verify or track lifecycle</span>

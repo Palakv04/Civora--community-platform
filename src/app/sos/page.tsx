@@ -215,16 +215,16 @@ export default function EmergencyReportingPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-slate-950/50 border border-slate-800 p-1 rounded-xl mb-8 w-fit">
+      <div className="flex gap-1 bg-slate-100 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 p-1 rounded-xl mb-8 w-fit shadow-sm">
         <button
           onClick={() => setActiveTab('report')}
-          className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === 'report' ? 'bg-red-600 text-white shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+          className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === 'report' ? 'bg-red-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
         >
           🚨 Report Hazard
         </button>
         <button
           onClick={() => { setActiveTab('history'); fetchMyReports() }}
-          className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === 'history' ? 'bg-slate-700 text-white shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+          className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === 'history' ? 'bg-slate-800 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
         >
           📋 My Reports
         </button>

@@ -251,8 +251,8 @@ export default function Home() {
       <section className="bg-slate-900/80 border border-slate-800 rounded-[2.5rem] p-6 sm:p-10 shadow-xl backdrop-blur-md">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold mb-2">
-              <Play className="h-3 w-3 fill-blue-400" /> 90-SECOND DEMO WALKTHROUGH
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
+              <Play className="h-3 w-3 fill-emerald-600 dark:fill-emerald-400" /> 90-SECOND DEMO WALKTHROUGH
             </div>
             <h2 className="text-3xl font-black text-slate-100">See Civora in Action</h2>
             <p className="text-slate-400 text-sm mt-1">
@@ -272,39 +272,57 @@ export default function Home() {
           {/* Main Visual Player Mockup */}
           <div 
             onClick={() => setShowVideoModal(true)}
-            className="lg:col-span-7 group relative bg-slate-950 border border-slate-800 rounded-3xl h-72 sm:h-96 flex flex-col justify-between p-6 cursor-pointer overflow-hidden shadow-2xl hover:border-emerald-500/50 transition-all"
+            className="cinema-player lg:col-span-7 group relative rounded-3xl h-72 sm:h-96 flex flex-col justify-between p-6 cursor-pointer overflow-hidden shadow-2xl hover:shadow-emerald-500/20 transition-all duration-300"
+            style={{ backgroundColor: '#070b13', border: '1px solid rgba(255, 255, 255, 0.12)' }}
           >
             {/* Background glowing gradients */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-emerald-950/40 via-slate-950 to-blue-950/30"></div>
+            <div 
+              className="absolute inset-0 pointer-events-none" 
+              style={{ background: 'linear-gradient(135deg, rgba(6, 78, 59, 0.5) 0%, #070b13 50%, rgba(15, 23, 42, 0.9) 100%)' }}
+            ></div>
+            <div className="absolute -top-20 -left-20 w-56 h-56 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
             
             {/* Top Video Header */}
             <div className="relative z-10 flex justify-between items-center">
-              <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs font-mono text-emerald-400">
+              <div 
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono shadow-sm"
+                style={{ backgroundColor: 'rgba(15, 23, 42, 0.95)', border: '1px solid rgba(52, 211, 153, 0.35)', color: '#34d399' }}
+              >
                 <span className="h-2 w-2 rounded-full bg-red-500 animate-ping"></span>
                 CIVORA_DEMO_90S.MP4
               </div>
-              <span className="text-xs text-slate-400 font-mono bg-slate-900/80 px-2.5 py-1 rounded-lg">1080p HD</span>
+              <span 
+                className="text-xs font-mono px-2.5 py-1 rounded-lg"
+                style={{ backgroundColor: 'rgba(15, 23, 42, 0.9)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#94a3b8' }}
+              >
+                1080p HD
+              </span>
             </div>
 
             {/* Center Play Button */}
             <div className="relative z-10 flex flex-col items-center justify-center my-auto text-center">
-              <div className="h-20 w-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400/80 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-slate-950 shadow-xl transition-all duration-300">
+              <div 
+                className="h-20 w-20 rounded-full flex items-center justify-center group-hover:scale-110 transition-all duration-300"
+                style={{ backgroundColor: 'rgba(16, 185, 129, 0.2)', border: '2px solid rgba(52, 211, 153, 0.9)', color: '#34d399', boxShadow: '0 0 30px rgba(16, 185, 129, 0.35)' }}
+              >
                 <Play className="h-9 w-9 ml-1 fill-current" />
               </div>
-              <p className="text-slate-200 font-bold text-lg mt-4 group-hover:text-emerald-400 transition-colors">
+              <p className="font-bold text-lg mt-4 group-hover:text-emerald-400 transition-colors" style={{ color: '#ffffff' }}>
                 Play 90-Second Recruiter Walkthrough
               </p>
-              <p className="text-xs text-slate-400 mt-1">Interactive step-by-step product demonstration</p>
+              <p className="text-xs mt-1" style={{ color: '#94a3b8' }}>
+                Interactive step-by-step product demonstration
+              </p>
             </div>
 
             {/* Bottom Progress Bar Mockup */}
             <div className="relative z-10 space-y-2">
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-emerald-400 h-full w-2/3 rounded-full"></div>
+              <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'rgba(30, 41, 59, 0.9)' }}>
+                <div className="h-full w-2/3 rounded-full" style={{ backgroundColor: '#34d399', boxShadow: '0 0 10px rgba(52, 211, 153, 0.7)' }}></div>
               </div>
-              <div className="flex justify-between text-[11px] text-slate-400 font-mono">
-                <span>01:05 / 01:30</span>
-                <span>Report → Analyze → Coordinate → Resolve → Reward</span>
+              <div className="flex justify-between text-[11px] font-mono">
+                <span style={{ color: '#34d399', fontWeight: 600 }}>01:05 / 01:30</span>
+                <span style={{ color: '#94a3b8' }}>Report → Analyze → Coordinate → Resolve → Reward</span>
               </div>
             </div>
           </div>
@@ -319,16 +337,16 @@ export default function Home() {
                   onClick={() => { setActiveVideoScene(idx); setShowVideoModal(true); }}
                   className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
                     activeVideoScene === idx 
-                      ? 'bg-slate-950 border-emerald-500/50 shadow-md' 
-                      : 'bg-slate-950/50 border-slate-800/80 hover:border-slate-700'
+                      ? 'bg-emerald-500/10 border-emerald-500 shadow-md ring-1 ring-emerald-500/30 dark:bg-slate-950' 
+                      : 'bg-white/80 border-slate-200/90 hover:border-emerald-400/50 hover:bg-white dark:bg-slate-950/50 dark:border-slate-800/80 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold text-emerald-400">{scene.time}</span>
-                    <span className="text-[11px] font-bold text-slate-400">Step {idx + 1}</span>
+                    <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">{scene.time}</span>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">Step {idx + 1}</span>
                   </div>
-                  <h4 className="text-sm font-bold text-slate-200 mt-1">{scene.title}</h4>
-                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{scene.desc}</p>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-200 mt-1">{scene.title}</h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">{scene.desc}</p>
                 </div>
               ))}
             </div>
@@ -547,21 +565,21 @@ export default function Home() {
       {/* ── 90-SECOND VIDEO SHOWCASE MODAL ── */}
       {showVideoModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 sm:p-6 animate-in fade-in duration-200">
-          <div className="relative bg-slate-900 border border-slate-800 rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
             
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-5 border-b border-slate-800">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-slate-800">
               <div>
-                <h3 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                  <Play className="h-5 w-5 fill-emerald-400 text-emerald-400" /> Civora 90-Second Product Demo
+                <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Play className="h-5 w-5 fill-emerald-500 text-emerald-500" /> Civora 90-Second Product Demo
                 </h3>
-                <p className="text-xs text-slate-400">Recruiter walkthrough script & interactive presentation</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Recruiter walkthrough script & interactive presentation</p>
               </div>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setShowVideoModal(false)}
-                className="h-10 w-10 rounded-full hover:bg-slate-800 text-slate-400 hover:text-slate-100"
+                className="h-10 w-10 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               >
                 <X className="h-5 w-5" />
               </Button>
@@ -571,21 +589,33 @@ export default function Home() {
             <div className="p-6 overflow-y-auto space-y-6">
               
               {/* Selected Scene Hero Box */}
-              <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full">
-                    ⏱️ {videoScenes[activeVideoScene].time}
-                  </span>
-                  <span className="text-xs text-slate-400 font-bold">
-                    Scene {activeVideoScene + 1} of {videoScenes.length}
-                  </span>
+              <div 
+                className="cinema-player rounded-3xl p-6 relative overflow-hidden shadow-2xl"
+                style={{ backgroundColor: '#070b13', border: '1px solid rgba(255, 255, 255, 0.12)' }}
+              >
+                <div 
+                  className="absolute inset-0 pointer-events-none" 
+                  style={{ background: 'linear-gradient(135deg, rgba(6, 78, 59, 0.4) 0%, #070b13 55%, rgba(15, 23, 42, 0.8) 100%)' }}
+                ></div>
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between mb-3">
+                    <span 
+                      className="text-xs font-mono font-bold px-3 py-1 rounded-full"
+                      style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)' }}
+                    >
+                      ⏱️ {videoScenes[activeVideoScene].time}
+                    </span>
+                    <span className="text-xs font-bold" style={{ color: '#94a3b8' }}>
+                      Scene {activeVideoScene + 1} of {videoScenes.length}
+                    </span>
+                  </div>
+                  <h4 className="text-2xl font-black mb-2" style={{ color: '#ffffff' }}>
+                    {videoScenes[activeVideoScene].title}
+                  </h4>
+                  <p className="text-sm leading-relaxed" style={{ color: '#cbd5e1' }}>
+                    "{videoScenes[activeVideoScene].desc}"
+                  </p>
                 </div>
-                <h4 className="text-2xl font-black text-slate-100 mb-2">
-                  {videoScenes[activeVideoScene].title}
-                </h4>
-                <p className="text-slate-300 text-sm leading-relaxed">
-                  "{videoScenes[activeVideoScene].desc}"
-                </p>
               </div>
 
               {/* Step Navigator */}
@@ -596,8 +626,8 @@ export default function Home() {
                     onClick={() => setActiveVideoScene(idx)}
                     className={`p-3 rounded-2xl border text-left transition-all ${
                       activeVideoScene === idx
-                        ? 'bg-emerald-500/10 border-emerald-500 text-emerald-400 font-bold'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-bold shadow-sm'
+                        : 'bg-slate-50/80 border-slate-200 text-slate-600 hover:bg-white hover:border-slate-300 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-400 dark:hover:border-slate-700'
                     }`}
                   >
                     <p className="text-[10px] font-mono">{scene.time}</p>

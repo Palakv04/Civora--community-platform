@@ -209,7 +209,7 @@ html.light h5,
 html.light h6,
 html.light p,
 html.light label,
-html.light span:not(.text-white):not(.bg-red-500):not(.bg-emerald-500) {
+html.light span:not(.text-white):not(.bg-red-500):not(.bg-emerald-500):not([class*="text-"]):not([class*="cinema-"]) {
   color: #1e293b;
 }
 
@@ -256,23 +256,13 @@ html.light aside .border-t {
 }
 
 /* Containers and Cards */
-html.light .bg-slate-900,
-html.light .bg-slate-950,
-html.light .bg-slate-850,
-html.light .bg-slate-800,
-html.light .bg-slate-900\/70,
-html.light .bg-slate-900\/60,
-html.light .bg-slate-900\/65,
-html.light .bg-slate-950\/40,
-html.light .bg-slate-950\/80,
-html.light .bg-slate-950\/20,
-html.light .bg-slate-950\/50,
-html.light .bg-slate-900\/50,
-html.light .bg-slate-900\/80,
-html.light .bg-slate-900\/65,
+html.light [class*="bg-slate-900"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:bg-slate-900"]):not([class*="dark:bg-slate-950"]):not(header),
+html.light [class*="bg-slate-950"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:bg-slate-950"]):not([class*="dark:bg-slate-900"]),
+html.light [class*="bg-slate-850"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:bg-slate-850"]),
+html.light [class*="bg-slate-800"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:bg-slate-800"]):not(button.bg-emerald-600):not(button.bg-green-600):not(button.bg-indigo-600):not(button.bg-purple-600):not(button.bg-red-500):not([class*="cinema-"]),
 html.light .glass-card,
 html.light .glass-panel {
-  background-color: rgba(255, 255, 255, 0.9) !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
   border-color: rgba(0, 0, 0, 0.08) !important;
   color: #1e293b !important;
   backdrop-filter: blur(16px) !important;
@@ -280,28 +270,117 @@ html.light .glass-panel {
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02) !important;
 }
 
-/* Tailwind Gradients Override in Light Mode */
-html.light .from-slate-900,
-html.light .from-slate-950,
-html.light .from-slate-800 {
+/* ============================================================
+   CINEMA SCREEN & PRESERVE DARK (Media Players, Video Mockups)
+   Ensures video screens remain immersive cinema black with crisp white/light text in BOTH light & dark modes
+   ============================================================ */
+.cinema-player,
+html.light .cinema-player,
+.preserve-dark,
+html.light .preserve-dark {
+  background-color: #070b13 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+html.light .cinema-player *,
+html.light .preserve-dark * {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.light .cinema-player h1,
+html.light .cinema-player h2,
+html.light .cinema-player h3,
+html.light .cinema-player h4,
+html.light .cinema-player p,
+html.light .cinema-player span,
+html.light .preserve-dark h1,
+html.light .preserve-dark h2,
+html.light .preserve-dark h3,
+html.light .preserve-dark h4,
+html.light .preserve-dark p,
+html.light .preserve-dark span {
+  color: #f8fafc !important;
+}
+
+html.light .cinema-player [class*="text-slate-100"],
+html.light .cinema-player [class*="text-slate-200"],
+html.light .cinema-player [class*="text-white"],
+html.light .cinema-player .cinema-title {
+  color: #ffffff !important;
+}
+
+html.light .cinema-player [class*="text-slate-300"],
+html.light .cinema-player [class*="text-slate-400"],
+html.light .cinema-player .cinema-subtitle,
+html.light .cinema-player .cinema-muted {
+  color: #94a3b8 !important;
+}
+
+html.light .cinema-player [class*="text-emerald-400"],
+html.light .cinema-player [class*="text-emerald-500"],
+html.light .cinema-player .cinema-accent {
+  color: #34d399 !important;
+}
+
+html.light .cinema-player .cinema-pill-tag,
+html.light .cinema-player .cinema-badge {
+  background-color: rgba(15, 23, 42, 0.95) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #34d399 !important;
+}
+
+html.light .cinema-player .cinema-pill-hd,
+html.light .cinema-player .cinema-pill {
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #94a3b8 !important;
+}
+
+html.light .cinema-player .cinema-track {
+  background-color: rgba(30, 41, 59, 0.9) !important;
+}
+
+html.light .cinema-player .cinema-fill {
+  background-color: #34d399 !important;
+}
+
+/* Tailwind Gradients Override in Light Mode (except inside cinema screens) */
+html.light [class*="from-slate-9"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:"]),
+html.light [class*="from-slate-8"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:"]) {
   --tw-gradient-from: #ffffff !important;
   --tw-gradient-to: #f4fbf6 !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 
-html.light .to-slate-950,
-html.light .to-slate-900 {
+html.light [class*="to-slate-9"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:"]),
+html.light [class*="to-slate-8"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:"]) {
   --tw-gradient-to: #f4fbf6 !important;
 }
 
+/* Emerald Dark Gradients in Light Mode become fresh mint-green (except inside cinema screens) */
+html.light [class*="from-emerald-950"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:"]) {
+  --tw-gradient-from: #ecfdf5 !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+html.light [class*="to-emerald-950"]:not(.cinema-player):not(.cinema-player *):not(.preserve-dark):not(.preserve-dark *):not(.force-dark):not([class*="dark:"]) {
+  --tw-gradient-to: #f0fdf4 !important;
+}
+
+/* Red & Amber dark cards become soft pastel alert cards in Light Mode */
+html.light [class*="bg-red-950"]:not(.cinema-player):not(.preserve-dark):not(.force-dark):not([class*="dark:"]) {
+  background-color: #fef2f2 !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+}
+html.light [class*="bg-amber-950"]:not(.cinema-player):not(.preserve-dark):not(.force-dark):not([class*="dark:"]) {
+  background-color: #fffbeb !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
 /* Borders */
-html.light .border-slate-800,
-html.light .border-slate-850,
-html.light .border-slate-700,
-html.light .border-slate-900,
-html.light .border-slate-800\/80,
-html.light .border-slate-800\/20,
-html.light .border-slate-900\/50 {
+html.light [class*="border-slate-8"]:not(.cinema-player):not(.preserve-dark):not(.force-dark):not([class*="dark:"]),
+html.light [class*="border-slate-9"]:not(.cinema-player):not(.preserve-dark):not(.force-dark):not([class*="dark:"]),
+html.light [class*="border-slate-7"]:not(.cinema-player):not(.preserve-dark):not(.force-dark):not([class*="dark:"]) {
   border-color: rgba(0, 0, 0, 0.08) !important;
 }
 
@@ -414,7 +493,7 @@ html.light table {
 }
 
 html.light thead,
-html.light .bg-slate-950 {
+html.light .bg-slate-950:not(.cinema-player):not(.preserve-dark) {
   background-color: rgba(241, 245, 249, 0.8) !important;
   border-color: rgba(0, 0, 0, 0.08) !important;
 }
@@ -434,7 +513,7 @@ html.light td {
 }
 
 /* Maps & Widgets elements */
-html.light .bg-slate-950 {
+html.light .bg-slate-950:not(.cinema-player):not(.preserve-dark) {
   background-color: #f8fafc !important;
 }
 
