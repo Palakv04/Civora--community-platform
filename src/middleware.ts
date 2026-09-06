@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
@@ -19,23 +19,9 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // 1. Protect /admin routes — Admin role required
-  if (pathname.startsWith('/admin')) {
-    if (!session) {
-      // Unauthenticated -> redirect to homepage with login prompt
-      const url = request.nextUrl.clone();
-      url.pathname = '/';
-      url.searchParams.set('auth', 'admin_required');
-      return NextResponse.redirect(url);
-    }
-    if (session.role !== 'admin') {
-      // Non-admin -> redirect to homepage with forbidden status
-      const url = request.nextUrl.clone();
-      url.pathname = '/';
-      url.searchParams.set('error', 'forbidden');
-      return NextResponse.redirect(url);
-    }
-  }
+  // 1. /admin API routes are strictly protected at the route level via requireRole()
+  // Page routes (/admin/dashboard, /admin/analytics) render an interactive Admin Gate
+  // if not authenticated, avoiding unexpected bounce-back redirects.
 
   // 2. Protect /volunteer routes — Authenticated session required
   if (pathname.startsWith('/volunteer/dashboard')) {

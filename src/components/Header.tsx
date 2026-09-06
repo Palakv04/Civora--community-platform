@@ -197,8 +197,14 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
   const handleCitizenDemo = async () => {
     setDemoLoading('citizen')
     try {
-      const demoUser = await setupDemoAccount()
-      if (demoUser) {
+      const res = await fetch('/api/auth/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'citizen' }),
+      })
+      const data = await res.json()
+      if (data.success && data.user) {
+        const demoUser = data.user
         localStorage.setItem('userEmail', demoUser.email)
         localStorage.setItem('userName', demoUser.name)
         localStorage.setItem('userRole', 'citizen')
@@ -208,6 +214,8 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         toast.success('🟢 Demo Citizen activated! 2,450 XP & seeded complaints ready.')
         window.dispatchEvent(new Event('authChanged'))
         router.push('/')
+      } else {
+        toast.error('Failed to launch citizen demo')
       }
     } catch (e) {
       console.error(e)
@@ -220,8 +228,14 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
   const handleAdminDemo = async () => {
     setDemoLoading('admin')
     try {
-      const adminUser = await setupAdminDemoAccount()
-      if (adminUser) {
+      const res = await fetch('/api/auth/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'admin' }),
+      })
+      const data = await res.json()
+      if (data.success && data.user) {
+        const adminUser = data.user
         localStorage.setItem('userEmail', adminUser.email)
         localStorage.setItem('userName', adminUser.name)
         localStorage.setItem('userRole', 'admin')
@@ -231,6 +245,8 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         toast.success('🛡️ Demo Admin activated! Opening municipal command center.')
         window.dispatchEvent(new Event('authChanged'))
         router.push('/admin/dashboard')
+      } else {
+        toast.error('Failed to launch admin demo')
       }
     } catch (e) {
       console.error(e)

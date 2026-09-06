@@ -1,9 +1,10 @@
 import { useEffect } from "react"
 import Link from "next/link"
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Button } from "@/components/ui/button"
 import { MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, AlertTriangle, BookOpen, Bot, ClipboardList, Star, Shield, X } from "lucide-react"
 import { useUser } from "@/context/UserContext"
+import { toast } from "react-hot-toast"
 
 const sidebarItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -27,6 +28,7 @@ interface SidebarProps {
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const { user, balance } = useUser()
 
   // Auto-close sidebar on mobile when route changes
@@ -36,7 +38,36 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
     }
   }, [pathname]);
 
-  const handleItemClick = () => {
+  const handleItemClick = async (e: React.MouseEvent, href: string) => {
+    if (href === "/admin/dashboard") {
+      const currentRole = user?.role || (typeof window !== 'undefined' ? localStorage.getItem('userRole') : null);
+      if (currentRole !== 'admin') {
+        e.preventDefault();
+        toast.loading('🛡️ Unlocking Municipal Command Center...', { id: 'admin-switch' });
+        try {
+          const res = await fetch('/api/auth/demo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'admin' }),
+          });
+          const data = await res.json();
+          if (data.success && data.user) {
+            localStorage.setItem('userEmail', data.user.email);
+            localStorage.setItem('userName', data.user.name);
+            localStorage.setItem('userRole', 'admin');
+            window.dispatchEvent(new Event('authChanged'));
+            toast.success('🛡️ Admin Command Center unlocked!', { id: 'admin-switch' });
+            router.push('/admin/dashboard');
+          } else {
+            toast.error('Admin authentication required', { id: 'admin-switch' });
+          }
+        } catch {
+          toast.error('Failed to unlock admin demo', { id: 'admin-switch' });
+        }
+        if (onClose) onClose();
+        return;
+      }
+    }
     if (onClose) {
       onClose();
     }
@@ -58,7 +89,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Navigation Links */}
         <nav className="flex-1 overflow-y-auto pt-4 px-4 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
           {sidebarItems.map((item) => (
-            <Link key={item.href} href={item.href} passHref onClick={handleItemClick}>
+            <Link key={item.href} href={item.href} passHref onClick={(e) => handleItemClick(e, item.href)}>
               <Button 
                 variant={pathname === item.href ? "secondary" : "ghost"}
                 className={`w-full justify-start py-2.5 rounded-xl transition-all duration-200 ${
@@ -76,7 +107,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Settings */}
         <div className="p-4 border-t border-slate-800/80 bg-slate-950/20">
-          <Link href="/settings" passHref onClick={handleItemClick}>
+          <Link href="/settings" passHref onClick={(e) => handleItemClick(e, "/settings")}>
             <Button 
               variant={pathname === "/settings" ? "secondary" : "outline"}
               className={`w-full py-2.5 rounded-xl transition-all duration-200 ${
