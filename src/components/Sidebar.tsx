@@ -1,24 +1,50 @@
 import { useEffect } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { Button } from "@/components/ui/button"
-import { MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, AlertTriangle, BookOpen, Bot, ClipboardList, Star, Shield, X } from "lucide-react"
+import { 
+  MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, 
+  AlertTriangle, BookOpen, Bot, ClipboardList, Star, Shield, 
+  Users, UserCheck, CheckSquare, BarChart3, ShieldCheck 
+} from "lucide-react"
 import { useUser } from "@/context/UserContext"
-import { toast } from "react-hot-toast"
 
-const sidebarItems = [
+// ── CITIZEN MODULES ──
+const citizenItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/report", icon: MapPin, label: "Report Civic Issue" },
-  { href: "/sos", icon: AlertTriangle, label: "Emergency Reporting" },
-  { href: "/assistant", icon: Bot, label: "AI Assistant" },
-  { href: "/predictor", icon: Brain, label: "AI Predictor" },
-  { href: "/collect", icon: Trash, label: "Collect Waste" },
   { href: "/complaints", icon: ClipboardList, label: "My Complaints" },
-  { href: "/volunteer/dashboard", icon: Star, label: "Volunteer" },
+  { href: "/assistant", icon: Bot, label: "AI Assistant" },
+  { href: "/sos", icon: AlertTriangle, label: "Emergency Reporting" },
+  { href: "/exchange", icon: BookOpen, label: "Student Hub" },
   { href: "/marketplace", icon: Store, label: "Marketplace" },
   { href: "/rewards", icon: Coins, label: "Rewards" },
   { href: "/leaderboard", icon: Medal, label: "Leaderboard" },
-  { href: "/admin/dashboard", icon: Shield, label: "Admin Panel" },
+]
+
+// ── VOLUNTEER MODULES ──
+const volunteerItems = [
+  { href: "/", icon: Home, label: "Home" },
+  { href: "/volunteer/dashboard", icon: Star, label: "Assigned Tasks" },
+  { href: "/collect", icon: Trash, label: "Collect Waste" },
+  { href: "/rewards", icon: Coins, label: "Rewards" },
+  { href: "/leaderboard", icon: Medal, label: "Leaderboard" },
+]
+
+// ── ADMIN MODULES (ALL 13 REQUIRED MODULES) ──
+const adminItems = [
+  { href: "/", icon: Home, label: "Home" },
+  { href: "/admin/dashboard", icon: Shield, label: "Admin Dashboard" },
+  { href: "/complaints", icon: ClipboardList, label: "Complaints / Reports" },
+  { href: "/admin/dashboard", icon: Users, label: "User Management" },
+  { href: "/admin/dashboard", icon: UserCheck, label: "Volunteer / Worker Mgmt" },
+  { href: "/admin/dashboard", icon: CheckSquare, label: "Task Assignment" },
+  { href: "/predictor", icon: Brain, label: "AI Predictor" },
+  { href: "/admin/analytics", icon: MapPin, label: "Hotspot / Map Analytics" },
+  { href: "/admin/analytics", icon: BarChart3, label: "Analytics" },
+  { href: "/rewards", icon: Coins, label: "Rewards Management" },
+  { href: "/leaderboard", icon: Medal, label: "Leaderboard" },
+  { href: "/admin/dashboard", icon: ShieldCheck, label: "Admin Panel" },
 ]
 
 interface SidebarProps {
@@ -28,8 +54,7 @@ interface SidebarProps {
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname()
-  const router = useRouter()
-  const { user, balance } = useUser()
+  const { user } = useUser()
 
   // Auto-close sidebar on mobile when route changes
   useEffect(() => {
@@ -38,36 +63,16 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
     }
   }, [pathname]);
 
-  const handleItemClick = async (e: React.MouseEvent, href: string) => {
-    if (href === "/admin/dashboard") {
-      const currentRole = user?.role || (typeof window !== 'undefined' ? localStorage.getItem('userRole') : null);
-      if (currentRole !== 'admin') {
-        e.preventDefault();
-        toast.loading('🛡️ Unlocking Municipal Command Center...', { id: 'admin-switch' });
-        try {
-          const res = await fetch('/api/auth/demo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ role: 'admin' }),
-          });
-          const data = await res.json();
-          if (data.success && data.user) {
-            localStorage.setItem('userEmail', data.user.email);
-            localStorage.setItem('userName', data.user.name);
-            localStorage.setItem('userRole', 'admin');
-            window.dispatchEvent(new Event('authChanged'));
-            toast.success('🛡️ Admin Command Center unlocked!', { id: 'admin-switch' });
-            router.push('/admin/dashboard');
-          } else {
-            toast.error('Admin authentication required', { id: 'admin-switch' });
-          }
-        } catch {
-          toast.error('Failed to unlock admin demo', { id: 'admin-switch' });
-        }
-        if (onClose) onClose();
-        return;
-      }
-    }
+  const rawRole = user?.role || (typeof window !== 'undefined' ? localStorage.getItem('userRole') : null) || 'citizen';
+  const role = rawRole === 'worker' ? 'volunteer' : rawRole;
+
+  const currentNavItems = role === 'admin' 
+    ? adminItems 
+    : role === 'volunteer' 
+    ? volunteerItems 
+    : citizenItems;
+
+  const handleItemClick = () => {
     if (onClose) {
       onClose();
     }
@@ -88,8 +93,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         
         {/* Navigation Links */}
         <nav className="flex-1 overflow-y-auto pt-4 px-4 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
-          {sidebarItems.map((item) => (
-            <Link key={item.href} href={item.href} passHref onClick={(e) => handleItemClick(e, item.href)}>
+          {currentNavItems.map((item, idx) => (
+            <Link key={`${item.href}-${idx}`} href={item.href} passHref onClick={handleItemClick}>
               <Button 
                 variant={pathname === item.href ? "secondary" : "ghost"}
                 className={`w-full justify-start py-2.5 rounded-xl transition-all duration-200 ${
@@ -99,7 +104,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 }`} 
               >
                 <item.icon className="mr-3 h-5 w-5" />
-                <span className="text-base">{item.label}</span>
+                <span className="text-sm truncate">{item.label}</span>
               </Button>
             </Link>
           ))}
@@ -107,7 +112,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Settings */}
         <div className="p-4 border-t border-slate-800/80 bg-slate-950/20">
-          <Link href="/settings" passHref onClick={(e) => handleItemClick(e, "/settings")}>
+          <Link href="/settings" passHref onClick={handleItemClick}>
             <Button 
               variant={pathname === "/settings" ? "secondary" : "outline"}
               className={`w-full py-2.5 rounded-xl transition-all duration-200 ${

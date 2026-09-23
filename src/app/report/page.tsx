@@ -7,7 +7,7 @@ import {
   Camera, Image as ImageIcon, RotateCcw 
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { createUser, getUserByEmail, createReport, getRecentReports, setupDemoAccount } from '@/utils/db/actions'
+import { createUser, getUserByEmail, createReport, getRecentReports } from '@/utils/db/actions'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-hot-toast'
 import QRCode from 'qrcode'
@@ -57,9 +57,6 @@ export default function ReportPage() {
       let activeUser = null;
       if (email) {
         activeUser = await getUserByEmail(email);
-      }
-      if (!activeUser) {
-        activeUser = await setupDemoAccount();
       }
       if (activeUser) {
         setUser(activeUser);

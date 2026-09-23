@@ -112,10 +112,6 @@ export default function Home() {
     fetchImpactData();
   }, []);
 
-  const openDemoModal = () => {
-    window.dispatchEvent(new Event('openDemoModal'));
-  };
-
   const quickActions = [
     { icon: MapPin, label: 'Report Issue', color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/20', link: '/report', badge: 'Flagship' },
     { icon: Recycle, label: 'Sell Scrap', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', link: '/marketplace' },
@@ -215,14 +211,6 @@ export default function Home() {
                 <MapPin className="mr-2 h-5 w-5" /> Report an Issue
               </Button>
             </Link>
-
-            <Button 
-              onClick={openDemoModal}
-              variant="outline" 
-              className="bg-slate-950/70 hover:bg-slate-900 text-slate-100 border-slate-700 hover:border-emerald-500/50 rounded-2xl px-8 py-6 text-base sm:text-lg font-bold shadow-md transition-all hover:scale-[1.03] active:scale-[0.98]"
-            >
-              <Play className="mr-2 h-5 w-5 fill-emerald-400 text-emerald-400" /> Explore Demo
-            </Button>
           </div>
 
           {/* Key metrics strip */}
@@ -639,10 +627,10 @@ export default function Home() {
               {/* End Screen CTA */}
               <div className="flex flex-wrap gap-4 pt-4 border-t border-slate-800 justify-end">
                 <Button
-                  onClick={() => { setShowVideoModal(false); openDemoModal(); }}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl px-6"
+                  onClick={() => setShowVideoModal(false)}
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl px-6"
                 >
-                  <Sparkles className="h-4 w-4 mr-2" /> Launch Live Demo
+                  Close Showcase
                 </Button>
               </div>
             </div>

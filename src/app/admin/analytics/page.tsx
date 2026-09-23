@@ -1,22 +1,32 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { BarChart3, TrendingUp, MapPin, Clock, Users, Leaf, Loader, PieChart, Activity } from 'lucide-react'
 import { getAnalyticsData } from '@/utils/db/actions'
+import { toast } from 'react-hot-toast'
 
 const CATEGORY_COLORS = ['bg-blue-500', 'bg-green-500', 'bg-orange-500', 'bg-purple-500', 'bg-amber-500']
 
 export default function AdminAnalyticsPage() {
+  const router = useRouter()
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const role = localStorage.getItem('userRole')
+    if (role !== 'admin') {
+      toast.error('Access denied: Admin privileges required.')
+      router.push('/')
+      return
+    }
+
     const load = async () => {
       const result = await getAnalyticsData()
       setData(result)
       setLoading(false)
     }
     load()
-  }, [])
+  }, [router])
 
   if (loading) return (
     <div className="flex justify-center items-center h-64">

@@ -1,4 +1,4 @@
-﻿import { db } from "@/utils/db/dbConfig";
+import { db } from "@/utils/db/dbConfig";
 import { Users } from "@/utils/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -26,7 +26,7 @@ export class UserService {
     }
   }
 
-  static async createWithPassword(email: string, name: string, password: string, role: "citizen" | "admin" | "worker" = "citizen") {
+  static async createWithPassword(email: string, name: string, password: string, role: "citizen" | "admin" | "worker" | "volunteer" = "citizen") {
     try {
       const existing = await this.getByEmail(email);
       if (existing) return { error: "EMAIL_EXISTS" as const };

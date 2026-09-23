@@ -1,11 +1,11 @@
-﻿import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth/rbac";
+import { NextRequest, NextResponse } from "next/server";
+import { requireRole } from "@/lib/auth/rbac";
 import { CompleteTaskSchema } from "@/lib/validation/volunteer.schema";
 import { updateTaskStatus, awardRewardWithIdempotency } from "@/utils/db/actions";
 
 export async function POST(req: NextRequest) {
-  // 1. Enforce Authentication
-  const auth = requireAuth(req);
+  // 1. Enforce Volunteer Role Authorization
+  const auth = requireRole(req, ["volunteer", "worker", "admin"]);
   if ("errorResponse" in auth) return auth.errorResponse;
 
   try {

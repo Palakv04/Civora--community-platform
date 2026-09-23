@@ -31,8 +31,6 @@ export default function AdminDashboardPage() {
   const [assignMap, setAssignMap] = useState<Record<number, string>>({})
   const [loading, setLoading] = useState<number | null>(null)
 
-  const [unlocking, setUnlocking] = useState(false)
-
   const loadReports = async () => {
     try {
       const r = await getRecentReports(20)
@@ -45,72 +43,16 @@ export default function AdminDashboardPage() {
     if (role === 'admin') {
       setAccessChecked(true)
       loadReports()
+    } else {
+      toast.error('Access denied: Admin privileges required.')
+      router.push('/')
     }
-  }, [])
-
-  const handleUnlockDemoAdmin = async () => {
-    setUnlocking(true)
-    try {
-      const res = await fetch('/api/auth/demo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: 'admin' }),
-      })
-      const data = await res.json()
-      if (data.success && data.user) {
-        localStorage.setItem('userEmail', data.user.email)
-        localStorage.setItem('userName', data.user.name)
-        localStorage.setItem('userRole', 'admin')
-        window.dispatchEvent(new Event('authChanged'))
-        toast.success('🛡️ Municipal Admin Command Center unlocked!')
-        setAccessChecked(true)
-        await loadReports()
-      } else {
-        toast.error('Failed to unlock admin demo')
-      }
-    } catch {
-      toast.error('Failed to unlock admin demo')
-    } finally {
-      setUnlocking(false)
-    }
-  }
+  }, [router])
 
   if (!accessChecked) {
     return (
-      <div className="flex items-center justify-center min-h-[70vh] p-4">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2.5rem] p-8 text-center shadow-2xl space-y-6">
-          <div className="h-20 w-20 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center mx-auto shadow-inner">
-            <Shield className="h-10 w-10 text-emerald-500" />
-          </div>
-          <div>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100">Municipal Command Center</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-              This module is reserved for Municipal Ward Officers & Administrators for complaint triage, field dispatch, and verified resolution.
-            </p>
-          </div>
-          <div className="space-y-3 pt-2">
-            <Button 
-              onClick={handleUnlockDemoAdmin}
-              disabled={unlocking}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 text-base"
-            >
-              {unlocking ? (
-                <>
-                  <Loader className="h-5 w-5 mr-2 animate-spin" /> Unlocking Admin Mode...
-                </>
-              ) : (
-                '⚡ Unlock Demo Admin Access'
-              )}
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => router.push('/')}
-              className="w-full rounded-2xl border-slate-300 dark:border-slate-700 py-3 text-slate-600 dark:text-slate-300"
-            >
-              Return to Homepage
-            </Button>
-          </div>
-        </div>
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <div className="animate-spin h-8 w-8 border-4 border-indigo-500 border-t-transparent rounded-full" />
       </div>
     )
   }

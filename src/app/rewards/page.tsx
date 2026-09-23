@@ -8,8 +8,7 @@ import {
   redeemReward, 
   createTransaction, 
   getReportsByUserId,
-  getCollectedWastesByCollector,
-  setupDemoAccount
+  getCollectedWastesByCollector
 } from '@/utils/db/actions'
 import { getHighestBadge } from '@/utils/badges'
 import { toast } from 'react-hot-toast'
@@ -50,9 +49,15 @@ export default function RewardsPage() {
       try {
         let activeUser = user
         if (!activeUser) {
-          activeUser = await setupDemoAccount()
+          const email = localStorage.getItem('userEmail')
+          if (email) {
+            activeUser = await getUserByEmail(email)
+          }
         }
-        if (!activeUser) return
+        if (!activeUser) {
+          setLoading(false)
+          return
+        }
 
         // Parallel fetch — all calls fire simultaneously
         const [fetchedTransactions, fetchedRewards, userReports, collections] = await Promise.all([

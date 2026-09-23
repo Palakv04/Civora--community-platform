@@ -1,10 +1,12 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+
+export type UserRole = "citizen" | "admin" | "worker" | "volunteer";
 
 export interface SessionUser {
   id: number;
   email: string;
   name: string;
-  role: "citizen" | "admin" | "worker";
+  role: UserRole;
   exp: number;
 }
 
@@ -40,13 +42,17 @@ export function requireAuth(req: NextRequest): { user: SessionUser } | { errorRe
 
 export function requireRole(
   req: NextRequest,
-  allowedRoles: Array<"citizen" | "admin" | "worker">
+  allowedRoles: Array<UserRole>
 ): { user: SessionUser } | { errorResponse: NextResponse } {
   const authResult = requireAuth(req);
   if ("errorResponse" in authResult) return authResult;
 
   const { user } = authResult;
-  if (!allowedRoles.includes(user.role)) {
+  // Treat "volunteer" and "worker" as equivalent
+  const effectiveRole = user.role === "worker" ? "volunteer" : user.role;
+  const normalizedAllowed = allowedRoles.map(r => r === "worker" ? "volunteer" : r);
+
+  if (!normalizedAllowed.includes(effectiveRole) && !allowedRoles.includes(user.role)) {
     return {
       errorResponse: NextResponse.json(
         {

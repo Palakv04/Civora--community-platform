@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from "@/components/ui/button"
-import { Menu, Coins, Leaf, Search, Bell, User, ChevronDown, LogIn, LogOut, X, Mail, UserCircle, Lock, Eye, EyeOff } from "lucide-react"
+import { Menu, Coins, Leaf, Search, Bell, User, ChevronDown, LogIn, LogOut, X, Mail, UserCircle, Lock, Eye, EyeOff, Shield, Star, ArrowLeft, ChevronRight } from "lucide-react"
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -13,10 +13,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
-import { createUser, createUserWithPassword, verifyUserPassword, getUserRole, getUnreadNotifications, markNotificationAsRead, getUserByEmail, getUserBalance, setupDemoAccount, setupAdminDemoAccount } from "@/utils/db/actions"
+import { createUser, createUserWithPassword, verifyUserPassword, getUserRole, getUnreadNotifications, markNotificationAsRead, getUserByEmail, getUserBalance } from "@/utils/db/actions"
 import { toast } from "react-hot-toast"
 import ThemeToggle from "@/app/ThemeToggle"
-import { Sparkles, ShieldCheck } from "lucide-react"
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -32,13 +31,11 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
   const isMobile = useMediaQuery("(max-width: 768px)")
   const [balance, setBalance] = useState(0)
   const [showLoginModal, setShowLoginModal] = useState(false)
-  const [showDemoModal, setShowDemoModal] = useState(false)
-  const [dismissDemoBanner, setDismissDemoBanner] = useState(false)
+  const [selectedRole, setSelectedRole] = useState<'citizen' | 'volunteer' | 'admin' | null>(null)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
   const [loginForm, setLoginForm] = useState({ email: '', password: '', name: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [loginLoading, setLoginLoading] = useState(false)
-  const [demoLoading, setDemoLoading] = useState<'citizen' | 'admin' | null>(null)
 
   // Restore session from localStorage on mount
   useEffect(() => {
@@ -50,13 +47,13 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
       setLoggedIn(true)
     }
 
-    const handleOpenLogin = () => setShowLoginModal(true);
-    const handleOpenDemo = () => setShowDemoModal(true);
+    const handleOpenLogin = () => {
+      setSelectedRole(null)
+      setShowLoginModal(true)
+    };
     window.addEventListener('openLoginModal', handleOpenLogin);
-    window.addEventListener('openDemoModal', handleOpenDemo);
     return () => {
       window.removeEventListener('openLoginModal', handleOpenLogin);
-      window.removeEventListener('openDemoModal', handleOpenDemo);
     }
   }, [])
 
@@ -118,7 +115,12 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
       const password = loginForm.password.trim()
 
       if (authMode === 'signup') {
-        // ── SIGN UP: create user with hashed password ──
+        // Public registration strictly creates Citizen accounts
+        if (selectedRole !== 'citizen') {
+          toast.error('Public sign-up is only available for Citizens. Volunteer and Admin roles require authorized assignment.')
+          return
+        }
+
         let name = loginForm.name.trim()
         if (!name) {
           const parts = email.split('@')[0].split(/[._-]/)
@@ -135,30 +137,38 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
           return
         }
 
-        // Log in right after signup to set HTTP-only cookie
-        await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        })
-
-        const role = 'citizen'
-        localStorage.setItem('userEmail', email)
-        localStorage.setItem('userName', name)
-        localStorage.setItem('userRole', role)
-        setUserInfo({ email, name, role })
-        setLoggedIn(true)
-        setShowLoginModal(false)
-        setLoginForm({ email: '', password: '', name: '' })
-        toast.success(`Account created! Welcome, ${name}! 🎉`)
-        window.dispatchEvent(new Event('authChanged'))
-        router.push('/')
-      } else {
-        // ── SIGN IN: authenticate via /api/auth/login (sets HTTP-only cookie) ──
+        // Log in right after signup to set HTTP-only cookie with citizen role
         const loginRes = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, password, role: 'citizen' }),
+        })
+        const loginData = await loginRes.json()
+
+        if (!loginRes.ok || loginData.error) {
+          toast.error(loginData.error || 'Login after signup failed.')
+          return
+        }
+
+        const user = loginData.user
+        const role = user.role || 'citizen'
+        localStorage.setItem('userEmail', email)
+        localStorage.setItem('userName', user.name || name)
+        localStorage.setItem('userRole', role)
+        setUserInfo({ email, name: user.name || name, role })
+        setLoggedIn(true)
+        setShowLoginModal(false)
+        setSelectedRole(null)
+        setLoginForm({ email: '', password: '', name: '' })
+        toast.success(`Account created! Welcome, ${user.name || name}! 🎉`)
+        window.dispatchEvent(new Event('authChanged'))
+        router.push('/')
+      } else {
+        // Sign in with role intent verification
+        const loginRes = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, role: selectedRole }),
         })
         const loginData = await loginRes.json()
 
@@ -176,12 +186,14 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         setUserInfo({ email, name, role })
         setLoggedIn(true)
         setShowLoginModal(false)
+        setSelectedRole(null)
         setLoginForm({ email: '', password: '', name: '' })
         toast.success(`Welcome back, ${name}! 🎉`)
         window.dispatchEvent(new Event('authChanged'))
+
         // Role-based redirect
         if (role === 'admin') router.push('/admin/dashboard')
-        else if (role === 'worker') router.push('/collect')
+        else if (role === 'volunteer' || role === 'worker') router.push('/volunteer/dashboard')
         else router.push('/')
       }
     } catch (error) {
@@ -189,70 +201,6 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
       toast.error('Authentication failed. Please try again.')
     } finally {
       setLoginLoading(false)
-    }
-  }
-
-  // handleDemoLogin removed — demo credentials are in README only
-
-  const handleCitizenDemo = async () => {
-    setDemoLoading('citizen')
-    try {
-      const res = await fetch('/api/auth/demo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: 'citizen' }),
-      })
-      const data = await res.json()
-      if (data.success && data.user) {
-        const demoUser = data.user
-        localStorage.setItem('userEmail', demoUser.email)
-        localStorage.setItem('userName', demoUser.name)
-        localStorage.setItem('userRole', 'citizen')
-        setUserInfo({ email: demoUser.email, name: demoUser.name, role: 'citizen' })
-        setLoggedIn(true)
-        setShowDemoModal(false)
-        toast.success('🟢 Demo Citizen activated! 2,450 XP & seeded complaints ready.')
-        window.dispatchEvent(new Event('authChanged'))
-        router.push('/')
-      } else {
-        toast.error('Failed to launch citizen demo')
-      }
-    } catch (e) {
-      console.error(e)
-      toast.error('Failed to launch citizen demo')
-    } finally {
-      setDemoLoading(null)
-    }
-  }
-
-  const handleAdminDemo = async () => {
-    setDemoLoading('admin')
-    try {
-      const res = await fetch('/api/auth/demo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: 'admin' }),
-      })
-      const data = await res.json()
-      if (data.success && data.user) {
-        const adminUser = data.user
-        localStorage.setItem('userEmail', adminUser.email)
-        localStorage.setItem('userName', adminUser.name)
-        localStorage.setItem('userRole', 'admin')
-        setUserInfo({ email: adminUser.email, name: adminUser.name, role: 'admin' })
-        setLoggedIn(true)
-        setShowDemoModal(false)
-        toast.success('🛡️ Demo Admin activated! Opening municipal command center.')
-        window.dispatchEvent(new Event('authChanged'))
-        router.push('/admin/dashboard')
-      } else {
-        toast.error('Failed to launch admin demo')
-      }
-    } catch (e) {
-      console.error(e)
-      toast.error('Failed to launch admin demo')
-    } finally {
-      setDemoLoading(null)
     }
   }
 
@@ -279,28 +227,9 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
   }
 
   const avatarLetter = userInfo?.name?.charAt(0)?.toUpperCase() || 'U'
-  const isDemoUser = loggedIn && (userInfo?.email === 'demo@civora.org' || userInfo?.email === 'admin@civora.org');
 
   return (
     <>
-      {/* Top Demo Environment Banner */}
-      {isDemoUser && !dismissDemoBanner && (
-        <div className="bg-emerald-950/90 border-b border-emerald-500/30 text-emerald-300 px-4 py-2 text-xs md:text-sm font-semibold flex items-center justify-between backdrop-blur-md sticky top-0 z-50">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse inline-block" />
-            <span>
-              <strong>🟢 Demo Environment:</strong> You're exploring Civora with sample community data and seeded complaints.
-            </span>
-          </div>
-          <button
-            onClick={() => setDismissDemoBanner(true)}
-            className="text-emerald-400 hover:text-emerald-200 text-xs px-2 py-0.5 rounded-md hover:bg-emerald-900/50 transition-colors"
-          >
-            Dismiss ✕
-          </button>
-        </div>
-      )}
-
       <header className="bg-slate-900/60 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40 text-slate-100">
         <div className="flex items-center justify-between px-4 py-2">
           <div className="flex items-center">
@@ -330,16 +259,6 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
           )}
 
           <div className="flex items-center gap-2">
-            {/* Explore Demo Quick Trigger */}
-            <Button
-              onClick={() => setShowDemoModal(true)}
-              variant="outline"
-              className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-xs md:text-sm font-bold rounded-xl px-3 py-1.5 h-auto transition-all hover:scale-105"
-            >
-              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-emerald-400" />
-              Explore Demo
-            </Button>
-
             {isMobile && (
               <Button variant="ghost" size="icon" className="text-slate-300">
                 <Search className="h-5 w-5" />
@@ -389,10 +308,14 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
               </span>
             </div>
 
-            {/* Auth */}
+            {/* Auth Button / Profile Menu */}
             {!loggedIn ? (
               <Button
-                onClick={() => setShowLoginModal(true)}
+                onClick={() => {
+                  setSelectedRole(null)
+                  setAuthMode('login')
+                  setShowLoginModal(true)
+                }}
                 className="bg-emerald-600 hover:bg-emerald-500 text-white text-sm md:text-base font-semibold rounded-xl"
               >
                 Login
@@ -413,16 +336,42 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                     {userInfo?.name}
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-xs text-slate-400 cursor-default focus:bg-slate-800">
-                    {userInfo?.email} ({userInfo?.role || 'citizen'})
+                    {userInfo?.email} ({userInfo?.role === 'worker' ? 'volunteer' : (userInfo?.role || 'citizen')})
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-slate-300 hover:text-slate-100 focus:bg-slate-800">
-                    <Link href="/settings" className="w-full">Profile</Link>
+                    <Link href="/settings" className="w-full">Profile & Settings</Link>
                   </DropdownMenuItem>
-                  {userInfo?.role === 'admin' && (
-                    <DropdownMenuItem className="text-emerald-400 focus:bg-slate-800">
-                      <Link href="/admin/dashboard" className="w-full">Admin Dashboard</Link>
-                    </DropdownMenuItem>
+
+                  {/* Role-specific quick links in profile dropdown */}
+                  {userInfo?.role === 'admin' ? (
+                    <>
+                      <DropdownMenuItem className="text-emerald-400 focus:bg-slate-800">
+                        <Link href="/admin/dashboard" className="w-full">🛡️ Admin Dashboard</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-blue-400 focus:bg-slate-800">
+                        <Link href="/admin/analytics" className="w-full">📊 Civic Analytics</Link>
+                      </DropdownMenuItem>
+                    </>
+                  ) : (userInfo?.role === 'volunteer' || userInfo?.role === 'worker') ? (
+                    <>
+                      <DropdownMenuItem className="text-amber-400 focus:bg-slate-800">
+                        <Link href="/volunteer/dashboard" className="w-full">⭐ Volunteer Tasks</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-emerald-400 focus:bg-slate-800">
+                        <Link href="/collect" className="w-full">♻️ Collect Waste</Link>
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <>
+                      <DropdownMenuItem className="text-emerald-400 focus:bg-slate-800">
+                        <Link href="/report" className="w-full">📍 Report Issue</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-blue-400 focus:bg-slate-800">
+                        <Link href="/complaints" className="w-full">📋 My Complaints</Link>
+                      </DropdownMenuItem>
+                    </>
                   )}
+
                   <DropdownMenuItem onClick={logout} className="text-red-400 focus:text-red-400 focus:bg-slate-800 cursor-pointer">
                     <LogOut className="h-4 w-4 mr-2" />
                     Sign Out
@@ -434,244 +383,313 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         </div>
       </header>
 
-      {/* Explore Demo Modal (Phase 2) */}
-      {showDemoModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="relative bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl shadow-2xl w-full max-w-lg p-6 md:p-8">
-            <button
-              onClick={() => setShowDemoModal(false)}
-              className="absolute top-4 right-4 p-2 rounded-full hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            <div className="text-center mb-6">
-              <div className="inline-flex p-3 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 shadow-lg shadow-emerald-500/20 mb-3 text-white">
-                <Sparkles className="h-8 w-8" />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-100">Civora Demo</h2>
-              <p className="text-slate-400 text-sm mt-1">
-                Explore Civora without creating an account. Choose an interactive role:
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              {/* Citizen Option */}
-              <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-emerald-500/40 transition-all flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-bold text-lg text-slate-100 flex items-center gap-2">
-                      👤 Citizen Experience
-                    </h3>
-                    <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-bold">
-                      2,450 XP Pre-loaded
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                    Report civic issues with AI analysis, track complaint timelines, earn points, and view seeded community data.
-                  </p>
-                </div>
-                <Button
-                  onClick={handleCitizenDemo}
-                  disabled={demoLoading !== null}
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl py-5 transition-transform active:scale-98"
-                >
-                  {demoLoading === 'citizen' ? 'Initializing Citizen Demo...' : 'Continue as Citizen'}
-                </Button>
-              </div>
-
-              {/* Admin Option */}
-              <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-blue-500/40 transition-all flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-bold text-lg text-slate-100 flex items-center gap-2">
-                      <ShieldCheck className="h-5 w-5 text-blue-400" /> Municipal Admin
-                    </h3>
-                    <span className="text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2.5 py-0.5 rounded-full font-bold">
-                      Full Access
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                    Review and verify incoming complaints, assign sanitation workers, manage city hotspots, and track resolution metrics.
-                  </p>
-                </div>
-                <Button
-                  onClick={handleAdminDemo}
-                  disabled={demoLoading !== null}
-                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl py-5 transition-transform active:scale-98"
-                >
-                  {demoLoading === 'admin' ? 'Initializing Admin Demo...' : 'Explore Admin'}
-                </Button>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-center text-slate-500 mt-4">
-              All demo actions are isolated and populate realistic civic activity for presentation.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Login Modal */}
+      {/* Role-Selection Login Modal */}
       {showLoginModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-          <div className="relative bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl shadow-2xl w-full max-w-md p-6 md:p-8 animate-in fade-in zoom-in-95 duration-200">
-            {/* Close */}
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="relative bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl shadow-2xl w-full max-w-md p-6 md:p-8 animate-in zoom-in-95 duration-200">
+            {/* Close button */}
             <button
-              onClick={() => setShowLoginModal(false)}
+              onClick={() => {
+                setShowLoginModal(false)
+                setSelectedRole(null)
+              }}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
 
-            {/* Header */}
-            <div className="flex flex-col items-center mb-6">
-              <div className="bg-gradient-to-br from-emerald-500 to-teal-500 p-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 mb-3">
-                <Leaf className="h-8 w-8 text-white" />
-              </div>
-              <h2 className="text-2xl font-black text-slate-100">
-                {authMode === 'login' ? 'Welcome Back' : 'Create an Account'}
-              </h2>
-              <p className="text-slate-400 text-xs md:text-sm mt-1 text-center">
-                {authMode === 'login' 
-                  ? 'Sign in to access your civic action dashboard' 
-                  : 'Join Civora and start earning rewards for community impact'}
-              </p>
-
-              {/* Login / Sign Up Segmented Control */}
-              <div className="flex w-full bg-slate-950 p-1 rounded-xl border border-slate-800 mt-5">
-                <button
-                  type="button"
-                  onClick={() => setAuthMode('login')}
-                  className={`flex-1 py-2 text-xs md:text-sm font-bold rounded-lg transition-all ${
-                    authMode === 'login'
-                      ? 'bg-emerald-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthMode('signup')}
-                  className={`flex-1 py-2 text-xs md:text-sm font-bold rounded-lg transition-all ${
-                    authMode === 'signup'
-                      ? 'bg-emerald-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Sign Up
-                </button>
-              </div>
-            </div>
-
-            {/* Form */}
-            <form onSubmit={handleLogin} className="space-y-3.5">
-              {authMode === 'signup' && (
-                <div className="relative">
-                  <UserCircle className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                  <input
-                    type="text"
-                    placeholder="Full Name"
-                    value={loginForm.name}
-                    onChange={(e) => setLoginForm(prev => ({ ...prev, name: e.target.value }))}
-                    required={authMode === 'signup'}
-                    className="w-full pl-11 pr-4 py-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
-                  />
+            {/* STEP 1: Role Selection */}
+            {selectedRole === null ? (
+              <div>
+                <div className="flex flex-col items-center mb-6">
+                  <div className="bg-gradient-to-br from-emerald-500 to-teal-500 p-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 mb-3">
+                    <Leaf className="h-8 w-8 text-white" />
+                  </div>
+                  <h2 className="text-2xl font-black text-slate-100">Welcome to Civora</h2>
+                  <p className="text-slate-400 text-xs md:text-sm mt-1 text-center">
+                    Select your access role to continue:
+                  </p>
                 </div>
-              )}
 
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                <input
-                  type="email"
-                  placeholder="Email Address"
-                  value={loginForm.email}
-                  onChange={(e) => setLoginForm(prev => ({ ...prev, email: e.target.value }))}
-                  required
-                  className="w-full pl-11 pr-4 py-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
-                />
-              </div>
-
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Password"
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm(prev => ({ ...prev, password: e.target.value }))}
-                  required
-                  className="w-full pl-11 pr-11 py-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-
-              {authMode === 'login' && (
-                <div className="flex justify-end">
+                <div className="space-y-3">
+                  {/* A. Citizen */}
                   <button
                     type="button"
-                    onClick={() => toast.success('Password reset instructions sent to your email!')}
-                    className="text-xs text-emerald-400 hover:underline"
+                    onClick={() => {
+                      setSelectedRole('citizen')
+                      setAuthMode('login')
+                    }}
+                    className="w-full text-left p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-900/80 transition-all flex items-center justify-between group"
                   >
-                    Forgot Password?
+                    <div className="flex items-center gap-3.5">
+                      <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 group-hover:scale-105 transition-transform">
+                        <User className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-base text-slate-100 group-hover:text-emerald-400 transition-colors">
+                          👤 Login as Citizen
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Report issues, track complaints, earn rewards
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all" />
+                  </button>
+
+                  {/* B. Volunteer */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRole('volunteer')
+                      setAuthMode('login')
+                    }}
+                    className="w-full text-left p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-amber-500/50 hover:bg-slate-900/80 transition-all flex items-center justify-between group"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 group-hover:scale-105 transition-transform">
+                        <Star className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-base text-slate-100 group-hover:text-amber-400 transition-colors">
+                          ⭐ Login as Volunteer
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Adopt cleanup tasks, verify on-site, earn XP
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all" />
+                  </button>
+
+                  {/* C. Admin */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRole('admin')
+                      setAuthMode('login')
+                    }}
+                    className="w-full text-left p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-blue-500/50 hover:bg-slate-900/80 transition-all flex items-center justify-between group"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform">
+                        <Shield className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-base text-slate-100 group-hover:text-blue-400 transition-colors">
+                          🛡️ Login as Admin
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Municipal dashboard, triage, dispatch & analytics
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-slate-500 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all" />
                   </button>
                 </div>
-              )}
+              </div>
+            ) : (
+              /* STEP 2: Authentication Form for Selected Role */
+              <div>
+                {/* Back to role selection button */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole(null)}
+                  className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors mb-3"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 mr-1" />
+                  Choose different role
+                </button>
 
-              <Button
-                type="submit"
-                disabled={loginLoading}
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-5 text-sm md:text-base font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition-all mt-1"
-              >
-                {loginLoading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                    </svg>
-                    Processing...
-                  </span>
+                {/* Header */}
+                <div className="flex flex-col items-center mb-5">
+                  <div className={`p-3 rounded-2xl shadow-lg mb-2.5 ${
+                    selectedRole === 'admin'
+                      ? 'bg-blue-600/20 border border-blue-500/30 text-blue-400'
+                      : selectedRole === 'volunteer'
+                      ? 'bg-amber-600/20 border border-amber-500/30 text-amber-400'
+                      : 'bg-emerald-600/20 border border-emerald-500/30 text-emerald-400'
+                  }`}>
+                    {selectedRole === 'admin' ? (
+                      <Shield className="h-7 w-7 text-blue-400" />
+                    ) : selectedRole === 'volunteer' ? (
+                      <Star className="h-7 w-7 text-amber-400" />
+                    ) : (
+                      <User className="h-7 w-7 text-emerald-400" />
+                    )}
+                  </div>
+
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-100 text-center">
+                    {selectedRole === 'admin'
+                      ? 'Municipal Admin Login'
+                      : selectedRole === 'volunteer'
+                      ? 'Volunteer Portal Login'
+                      : authMode === 'login'
+                      ? 'Citizen Sign In'
+                      : 'Create Citizen Account'}
+                  </h2>
+
+                  <p className="text-slate-400 text-xs text-center mt-1">
+                    {selectedRole === 'admin'
+                      ? 'Enter your municipal administrator credentials'
+                      : selectedRole === 'volunteer'
+                      ? 'Enter your assigned volunteer credentials'
+                      : authMode === 'login'
+                      ? 'Sign in to access your civic action dashboard'
+                      : 'Join Civora to report issues and earn rewards'}
+                  </p>
+
+                  {/* Citizen Sign In / Sign Up segmented tabs (Only available for Citizens) */}
+                  {selectedRole === 'citizen' && (
+                    <div className="flex w-full bg-slate-950 p-1 rounded-xl border border-slate-800 mt-4">
+                      <button
+                        type="button"
+                        onClick={() => setAuthMode('login')}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                          authMode === 'login'
+                            ? 'bg-emerald-600 text-white shadow-md'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        Sign In
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAuthMode('signup')}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                          authMode === 'signup'
+                            ? 'bg-emerald-600 text-white shadow-md'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        Sign Up
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Informational notice for Volunteer & Admin */}
+                  {selectedRole !== 'citizen' && (
+                    <div className="w-full mt-3 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400 text-center">
+                      🔒 Access requires authorized {selectedRole === 'admin' ? 'administrative' : 'volunteer'} role assignment.
+                    </div>
+                  )}
+                </div>
+
+                {/* Form */}
+                <form onSubmit={handleLogin} className="space-y-3">
+                  {authMode === 'signup' && selectedRole === 'citizen' && (
+                    <div className="relative">
+                      <UserCircle className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                      <input
+                        type="text"
+                        placeholder="Full Name"
+                        value={loginForm.name}
+                        onChange={(e) => setLoginForm(prev => ({ ...prev, name: e.target.value }))}
+                        required={authMode === 'signup'}
+                        className="w-full pl-11 pr-4 py-2.5 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
+                      />
+                    </div>
+                  )}
+
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                    <input
+                      type="email"
+                      placeholder="Email Address"
+                      value={loginForm.email}
+                      onChange={(e) => setLoginForm(prev => ({ ...prev, email: e.target.value }))}
+                      required
+                      className="w-full pl-11 pr-4 py-2.5 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
+                    />
+                  </div>
+
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Password"
+                      value={loginForm.password}
+                      onChange={(e) => setLoginForm(prev => ({ ...prev, password: e.target.value }))}
+                      required
+                      className="w-full pl-11 pr-11 py-2.5 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm bg-slate-950 text-slate-200 placeholder-slate-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    >
+                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={loginLoading}
+                    className={`w-full py-5 text-sm md:text-base font-bold rounded-xl shadow-lg transition-all mt-2 text-white ${
+                      selectedRole === 'admin'
+                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-blue-600/20'
+                        : selectedRole === 'volunteer'
+                        ? 'bg-gradient-to-r from-amber-600 to-emerald-600 hover:from-amber-500 hover:to-emerald-500 shadow-amber-600/20'
+                        : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-600/20'
+                    }`}
+                  >
+                    {loginLoading ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                        </svg>
+                        Authenticating...
+                      </span>
+                    ) : (
+                      <>
+                        <LogIn className="mr-2 h-5 w-5" />
+                        {selectedRole === 'admin'
+                          ? 'Sign In as Admin'
+                          : selectedRole === 'volunteer'
+                          ? 'Sign In as Volunteer'
+                          : authMode === 'login'
+                          ? 'Sign In as Citizen'
+                          : 'Register Citizen Account'}
+                      </>
+                    )}
+                  </Button>
+                </form>
+
+                {/* Footer notes */}
+                {selectedRole === 'citizen' ? (
+                  <p className="text-xs text-center text-slate-400 mt-4">
+                    {authMode === 'login' ? (
+                      <>
+                        Don't have an account?{' '}
+                        <button
+                          type="button"
+                          onClick={() => setAuthMode('signup')}
+                          className="text-emerald-400 font-bold hover:underline"
+                        >
+                          Sign Up
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        Already have an account?{' '}
+                        <button
+                          type="button"
+                          onClick={() => setAuthMode('login')}
+                          className="text-emerald-400 font-bold hover:underline"
+                        >
+                          Sign In
+                        </button>
+                      </>
+                    )}
+                  </p>
                 ) : (
-                  <>
-                    <LogIn className="mr-2 h-5 w-5" />
-                    {authMode === 'login' ? 'Sign In with Email' : 'Create Account'}
-                  </>
+                  <p className="text-[11px] text-center text-slate-500 mt-4">
+                    Public sign-up is open to all community members as Citizens.
+                  </p>
                 )}
-              </Button>
-            </form>
-
-            {/* Toggle Sign In / Sign Up Footer */}
-            <p className="text-xs text-center text-slate-400 mt-4">
-              {authMode === 'login' ? (
-                <>
-                  Don't have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('signup')}
-                    className="text-emerald-400 font-bold hover:underline"
-                  >
-                    Sign Up
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('login')}
-                    className="text-emerald-400 font-bold hover:underline"
-                  >
-                    Sign In
-                  </button>
-                </>
-              )}
-            </p>
+              </div>
+            )}
           </div>
         </div>
       )}

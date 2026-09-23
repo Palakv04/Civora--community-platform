@@ -48,14 +48,14 @@ export async function createUser(email: string, name: string) {
   }
 }
 
-// ── Real auth: signup with bcrypt password ──
+// ── Real auth: signup with bcrypt password (public signups strictly create citizen accounts) ──
 export async function createUserWithPassword(email: string, name: string, password: string) {
   try {
     const existing = await getUserByEmail(email);
     if (existing) return { error: 'EMAIL_EXISTS' as const };
 
     const passwordHash = await hashPasswordBcrypt(password);
-    const [user] = await db.insert(Users).values({ email, name, passwordHash }).returning().execute();
+    const [user] = await db.insert(Users).values({ email, name, passwordHash, role: 'citizen' }).returning().execute();
     if (user) userCache.set(email, { data: user, ts: Date.now() });
     return { user };
   } catch (error) {
@@ -119,10 +119,10 @@ export async function getUserByEmail(email: string) {
 }
 
 // Returns the role for a given user email — used for post-login routing
-export async function getUserRole(email: string): Promise<'citizen' | 'admin' | 'worker'> {
+export async function getUserRole(email: string): Promise<'citizen' | 'admin' | 'worker' | 'volunteer'> {
   try {
     const [user] = await db.select({ role: Users.role }).from(Users).where(eq(Users.email, email)).execute();
-    return (user?.role as 'citizen' | 'admin' | 'worker') || 'citizen';
+    return (user?.role as 'citizen' | 'admin' | 'worker' | 'volunteer') || 'citizen';
   } catch {
     return 'citizen';
   }

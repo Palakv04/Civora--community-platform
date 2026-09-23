@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { verifyUserPassword, getUserByEmail } from '@/utils/db/actions'
 
 const SESSION_COOKIE = 'civora-session'
@@ -6,7 +6,7 @@ const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7 days in seconds
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, password } = await req.json()
+    const { email, password, role: intendedRole } = await req.json()
 
     if (!email || !password) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
@@ -32,12 +32,40 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    // Build session payload (signed with base64 — simple for demo, use jose/jsonwebtoken for production)
+    const actualRole: string = (fullUser as any).role || 'citizen'
+
+    // Server-Side Role Intent Enforcement: selecting a role does NOT grant that role
+    if (intendedRole) {
+      if (intendedRole === 'admin') {
+        if (actualRole !== 'admin') {
+          return NextResponse.json(
+            { error: 'Access Denied: This account does not have Admin privileges.', code: 'FORBIDDEN' },
+            { status: 403 }
+          )
+        }
+      } else if (intendedRole === 'volunteer') {
+        if (actualRole !== 'volunteer' && actualRole !== 'worker' && actualRole !== 'admin') {
+          return NextResponse.json(
+            { error: 'Access Denied: This account is registered as Citizen and does not have Volunteer privileges.', code: 'FORBIDDEN' },
+            { status: 403 }
+          )
+        }
+      } else if (intendedRole === 'citizen') {
+        if (actualRole === 'volunteer' || actualRole === 'worker') {
+          return NextResponse.json(
+            { error: 'Access Denied: This account is assigned to the Volunteer/Worker taskforce. Please login as Volunteer.', code: 'FORBIDDEN' },
+            { status: 403 }
+          )
+        }
+      }
+    }
+
+    // Build session payload (signed with base64)
     const sessionPayload = {
       id: fullUser.id,
       email: fullUser.email,
       name: fullUser.name,
-      role: (fullUser as any).role || 'citizen',
+      role: actualRole,
       exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE,
     }
 
@@ -49,7 +77,7 @@ export async function POST(req: NextRequest) {
         id: fullUser.id,
         email: fullUser.email,
         name: fullUser.name,
-        role: (fullUser as any).role || 'citizen',
+        role: actualRole,
       }
     })
 

@@ -19,16 +19,63 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // 1. /admin API routes are strictly protected at the route level via requireRole()
-  // Page routes (/admin/dashboard, /admin/analytics) render an interactive Admin Gate
-  // if not authenticated, avoiding unexpected bounce-back redirects.
+  const role = session?.role;
+  const isVolunteerRole = role === 'volunteer' || role === 'worker' || role === 'admin';
+  const isApiRoute = pathname.startsWith('/api/');
 
-  // 2. Protect /volunteer routes — Authenticated session required
-  if (pathname.startsWith('/volunteer/dashboard')) {
+  // 1. Admin route protection (/admin/... and /api/admin/...)
+  if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
     if (!session) {
+      if (isApiRoute) {
+        return NextResponse.json({ error: 'Authentication required', code: 'UNAUTHORIZED' }, { status: 401 });
+      }
       const url = request.nextUrl.clone();
       url.pathname = '/';
       url.searchParams.set('auth', 'login_required');
+      return NextResponse.redirect(url);
+    }
+
+    if (role !== 'admin') {
+      if (isApiRoute) {
+        return NextResponse.json({ error: 'Forbidden: Admin access required', code: 'FORBIDDEN' }, { status: 403 });
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = '/';
+      url.searchParams.set('auth', 'forbidden');
+      return NextResponse.redirect(url);
+    }
+  }
+
+  // 2. Volunteer & waste collection route protection (/volunteer/..., /collect/..., /api/volunteer/...)
+  if (pathname.startsWith('/volunteer') || pathname.startsWith('/collect') || pathname.startsWith('/api/volunteer')) {
+    if (!session) {
+      if (isApiRoute) {
+        return NextResponse.json({ error: 'Authentication required', code: 'UNAUTHORIZED' }, { status: 401 });
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = '/';
+      url.searchParams.set('auth', 'login_required');
+      return NextResponse.redirect(url);
+    }
+
+    if (!isVolunteerRole) {
+      // Citizen attempting to access volunteer routes
+      if (isApiRoute) {
+        return NextResponse.json({ error: 'Forbidden: Volunteer access required', code: 'FORBIDDEN' }, { status: 403 });
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = '/';
+      url.searchParams.set('auth', 'forbidden');
+      return NextResponse.redirect(url);
+    }
+  }
+
+  // 3. Citizen-only reporting routes entered by Volunteers
+  if (pathname.startsWith('/report') || pathname.startsWith('/sos') || pathname.startsWith('/exchange')) {
+    if (session && (role === 'volunteer' || role === 'worker')) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/volunteer/dashboard';
+      url.searchParams.set('auth', 'citizen_only');
       return NextResponse.redirect(url);
     }
   }
@@ -39,6 +86,12 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/admin/:path*',
-    '/volunteer/dashboard/:path*',
+    '/api/admin/:path*',
+    '/volunteer/:path*',
+    '/collect/:path*',
+    '/api/volunteer/:path*',
+    '/report/:path*',
+    '/sos/:path*',
+    '/exchange/:path*',
   ],
 };

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth/rbac";
+import { requireRole } from "@/lib/auth/rbac";
 import { ReportCreateSchema } from "@/lib/validation/report.schema";
 import { createReport } from "@/utils/db/actions";
 import { verifyAnalysisToken } from "@/lib/auth/token";
 
 export async function POST(req: NextRequest) {
-  // 1. Enforce Authentication
-  const auth = requireAuth(req);
+  // 1. Enforce Role-Based Authentication (Citizen or Admin)
+  const auth = requireRole(req, ["citizen", "admin"]);
   if ("errorResponse" in auth) return auth.errorResponse;
 
   try {

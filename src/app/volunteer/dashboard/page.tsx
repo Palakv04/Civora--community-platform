@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { CheckCircle2, MapPin, Camera, Navigation, Loader, Trophy, Clock, AlertCircle, QrCode, Star, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'react-hot-toast'
@@ -15,6 +16,7 @@ const SEV_COLOR: Record<string, string> = {
 type WorkflowStep = 'browse' | 'accepted' | 'qr_scan' | 'before_photo' | 'after_photo' | 'done'
 
 export default function VolunteerDashboardPage() {
+  const router = useRouter()
   const [tasks, setTasks] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTask, setActiveTask] = useState<any | null>(null)
@@ -28,6 +30,13 @@ export default function VolunteerDashboardPage() {
   const [userId, setUserId] = useState<number | null>(null)
 
   useEffect(() => {
+    const role = localStorage.getItem('userRole')
+    if (role !== 'volunteer' && role !== 'worker' && role !== 'admin') {
+      toast.error('Access denied: Volunteer permissions required.')
+      router.push('/')
+      return
+    }
+
     const load = async () => {
       const email = localStorage.getItem('userEmail')
       if (email) {
@@ -39,7 +48,7 @@ export default function VolunteerDashboardPage() {
       setLoading(false)
     }
     load()
-  }, [])
+  }, [router])
 
   const handleAccept = (task: any) => {
     setActiveTask(task)
