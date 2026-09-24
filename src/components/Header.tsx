@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from "@/components/ui/button"
-import { Menu, Coins, Leaf, Search, Bell, User, ChevronDown, LogIn, LogOut, X, Mail, UserCircle, Lock, Eye, EyeOff, Shield, Star, ArrowLeft, ChevronRight } from "lucide-react"
+import { Menu, Coins, Leaf, Search, Bell, User, ChevronDown, LogIn, LogOut, X, Mail, UserCircle, Lock, Eye, EyeOff, Shield, Star, ArrowLeft, ChevronRight, AlertCircle } from "lucide-react"
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -36,24 +36,50 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
   const [loginForm, setLoginForm] = useState({ email: '', password: '', name: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [loginLoading, setLoginLoading] = useState(false)
+  const [loginError, setLoginError] = useState<string | null>(null)
 
-  // Restore session from localStorage on mount
+  // Verify and sync session from /api/auth/me on mount & auth changes
   useEffect(() => {
-    const savedEmail = localStorage.getItem('userEmail')
-    const savedName = localStorage.getItem('userName')
-    const savedRole = localStorage.getItem('userRole')
-    if (savedEmail && savedName) {
-      setUserInfo({ email: savedEmail, name: savedName, role: savedRole || 'citizen' })
-      setLoggedIn(true)
+    const syncSession = async () => {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include' })
+        const data = await res.json()
+        if (data.user) {
+          setUserInfo({
+            email: data.user.email,
+            name: data.user.name,
+            role: data.user.role || 'citizen'
+          })
+          setLoggedIn(true)
+          localStorage.setItem('userEmail', data.user.email)
+          localStorage.setItem('userName', data.user.name)
+          localStorage.setItem('userRole', data.user.role || 'citizen')
+        } else {
+          localStorage.removeItem('userEmail')
+          localStorage.removeItem('userName')
+          localStorage.removeItem('userRole')
+          setUserInfo(null)
+          setLoggedIn(false)
+        }
+      } catch {
+        setLoggedIn(false)
+      }
     }
+
+    syncSession()
+    window.addEventListener('authChanged', syncSession)
 
     const handleOpenLogin = () => {
       setSelectedRole(null)
+      setAuthMode('login')
+      setLoginError(null)
       setShowLoginModal(true)
     };
     window.addEventListener('openLoginModal', handleOpenLogin);
+
     return () => {
-      window.removeEventListener('openLoginModal', handleOpenLogin);
+      window.removeEventListener('authChanged', syncSession)
+      window.removeEventListener('openLoginModal', handleOpenLogin)
     }
   }, [])
 
@@ -92,32 +118,44 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    setLoginError(null)
+
     if (!loginForm.email.trim()) {
-      toast.error('Please enter your email address.')
+      const msg = 'Please enter your email address.'
+      setLoginError(msg)
+      toast.error(msg)
       return
     }
     if (!loginForm.password.trim()) {
-      toast.error('Please enter your password.')
+      const msg = 'Please enter your password.'
+      setLoginError(msg)
+      toast.error(msg)
       return
     }
     if (loginForm.password.trim().length < 6) {
-      toast.error('Password must be at least 6 characters.')
+      const msg = 'Password must be at least 6 characters.'
+      setLoginError(msg)
+      toast.error(msg)
       return
     }
     if (authMode === 'signup' && !loginForm.name.trim()) {
-      toast.error('Please enter your full name.')
+      const msg = 'Please enter your full name.'
+      setLoginError(msg)
+      toast.error(msg)
       return
     }
 
     setLoginLoading(true)
     try {
-      const email = loginForm.email.trim()
+      const email = loginForm.email.trim().toLowerCase()
       const password = loginForm.password.trim()
 
       if (authMode === 'signup') {
         // Public registration strictly creates Citizen accounts
         if (selectedRole !== 'citizen') {
-          toast.error('Public sign-up is only available for Citizens. Volunteer and Admin roles require authorized assignment.')
+          const msg = 'Public sign-up is only available for Citizens. Volunteer and Admin roles require authorized assignment.'
+          setLoginError(msg)
+          toast.error(msg)
           return
         }
 
@@ -129,11 +167,11 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
 
         const result = await createUserWithPassword(email, name, password)
         if ('error' in result) {
-          if (result.error === 'EMAIL_EXISTS') {
-            toast.error('An account with this email already exists. Try signing in.')
-          } else {
-            toast.error('Signup failed. Please try again.')
-          }
+          const msg = result.error === 'EMAIL_EXISTS'
+            ? 'An account with this email already exists. Try signing in.'
+            : 'Signup failed. Please try again.'
+          setLoginError(msg)
+          toast.error(msg)
           return
         }
 
@@ -146,7 +184,9 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         const loginData = await loginRes.json()
 
         if (!loginRes.ok || loginData.error) {
-          toast.error(loginData.error || 'Login after signup failed.')
+          const msg = loginData.error || 'Login after signup failed.'
+          setLoginError(msg)
+          toast.error(msg)
           return
         }
 
@@ -159,6 +199,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         setLoggedIn(true)
         setShowLoginModal(false)
         setSelectedRole(null)
+        setLoginError(null)
         setLoginForm({ email: '', password: '', name: '' })
         toast.success(`Account created! Welcome, ${user.name || name}! 🎉`)
         window.dispatchEvent(new Event('authChanged'))
@@ -173,7 +214,9 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         const loginData = await loginRes.json()
 
         if (!loginRes.ok || loginData.error) {
-          toast.error(loginData.error || 'Login failed. Please check your credentials.')
+          const msg = loginData.error || 'Login failed. Please check your credentials.'
+          setLoginError(msg)
+          toast.error(msg)
           return
         }
 
@@ -187,6 +230,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
         setLoggedIn(true)
         setShowLoginModal(false)
         setSelectedRole(null)
+        setLoginError(null)
         setLoginForm({ email: '', password: '', name: '' })
         toast.success(`Welcome back, ${name}! 🎉`)
         window.dispatchEvent(new Event('authChanged'))
@@ -198,7 +242,9 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
       }
     } catch (error) {
       console.error("Error logging in:", error)
-      toast.error('Authentication failed. Please try again.')
+      const msg = 'Authentication failed. Please try again.'
+      setLoginError(msg)
+      toast.error(msg)
     } finally {
       setLoginLoading(false)
     }
@@ -418,6 +464,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                     onClick={() => {
                       setSelectedRole('citizen')
                       setAuthMode('login')
+                      setLoginError(null)
                     }}
                     className="w-full text-left p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-900/80 transition-all flex items-center justify-between group"
                   >
@@ -443,6 +490,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                     onClick={() => {
                       setSelectedRole('volunteer')
                       setAuthMode('login')
+                      setLoginError(null)
                     }}
                     className="w-full text-left p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-amber-500/50 hover:bg-slate-900/80 transition-all flex items-center justify-between group"
                   >
@@ -468,6 +516,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                     onClick={() => {
                       setSelectedRole('admin')
                       setAuthMode('login')
+                      setLoginError(null)
                     }}
                     className="w-full text-left p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-blue-500/50 hover:bg-slate-900/80 transition-all flex items-center justify-between group"
                   >
@@ -494,7 +543,10 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                 {/* Back to role selection button */}
                 <button
                   type="button"
-                  onClick={() => setSelectedRole(null)}
+                  onClick={() => {
+                    setSelectedRole(null)
+                    setLoginError(null)
+                  }}
                   className="inline-flex items-center text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors mb-3"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 mr-1" />
@@ -544,7 +596,10 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                     <div className="flex w-full bg-slate-950 p-1 rounded-xl border border-slate-800 mt-4">
                       <button
                         type="button"
-                        onClick={() => setAuthMode('login')}
+                        onClick={() => {
+                          setAuthMode('login')
+                          setLoginError(null)
+                        }}
                         className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
                           authMode === 'login'
                             ? 'bg-emerald-600 text-white shadow-md'
@@ -555,7 +610,10 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setAuthMode('signup')}
+                        onClick={() => {
+                          setAuthMode('signup')
+                          setLoginError(null)
+                        }}
                         className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
                           authMode === 'signup'
                             ? 'bg-emerald-600 text-white shadow-md'
@@ -576,6 +634,12 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                 </div>
 
                 {/* Form */}
+                {loginError && (
+                  <div className="mb-3.5 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2.5 animate-in fade-in">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                    <span>{loginError}</span>
+                  </div>
+                )}
                 <form onSubmit={handleLogin} className="space-y-3">
                   {authMode === 'signup' && selectedRole === 'citizen' && (
                     <div className="relative">
@@ -664,7 +728,10 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                         Don't have an account?{' '}
                         <button
                           type="button"
-                          onClick={() => setAuthMode('signup')}
+                          onClick={() => {
+                            setAuthMode('signup')
+                            setLoginError(null)
+                          }}
                           className="text-emerald-400 font-bold hover:underline"
                         >
                           Sign Up
@@ -675,7 +742,10 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                         Already have an account?{' '}
                         <button
                           type="button"
-                          onClick={() => setAuthMode('login')}
+                          onClick={() => {
+                            setAuthMode('login')
+                            setLoginError(null)
+                          }}
                           className="text-emerald-400 font-bold hover:underline"
                         >
                           Sign In

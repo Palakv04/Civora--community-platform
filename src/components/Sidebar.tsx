@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import { Button } from "@/components/ui/button"
 import { 
   MapPin, Trash, Coins, Medal, Settings, Home, Store, Brain, 
-  AlertTriangle, BookOpen, Bot, ClipboardList, Star, Shield, 
+  AlertTriangle, Bot, ClipboardList, Star, Shield, 
   Users, UserCheck, CheckSquare, BarChart3, ShieldCheck 
 } from "lucide-react"
 import { useUser } from "@/context/UserContext"
@@ -16,7 +16,6 @@ const citizenItems = [
   { href: "/complaints", icon: ClipboardList, label: "My Complaints" },
   { href: "/assistant", icon: Bot, label: "AI Assistant" },
   { href: "/sos", icon: AlertTriangle, label: "Emergency Reporting" },
-  { href: "/exchange", icon: BookOpen, label: "Student Hub" },
   { href: "/marketplace", icon: Store, label: "Marketplace" },
   { href: "/rewards", icon: Coins, label: "Rewards" },
   { href: "/leaderboard", icon: Medal, label: "Leaderboard" },

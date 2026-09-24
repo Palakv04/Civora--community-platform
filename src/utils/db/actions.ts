@@ -67,15 +67,17 @@ export async function createUserWithPassword(email: string, name: string, passwo
 // ── Real auth: login with bcrypt + auto-migration from SHA-256 ──
 export async function verifyUserPassword(email: string, password: string) {
   try {
-    const [user] = await db.select().from(Users).where(eq(Users.email, email)).execute();
+    const normalizedEmail = email.trim().toLowerCase();
+    const [user] = await db
+      .select()
+      .from(Users)
+      .where(sql`lower(${Users.email}) = lower(${normalizedEmail})`)
+      .execute();
     if (!user) return { error: 'USER_NOT_FOUND' as const };
 
-    // Case 1: No password stored (legacy demo/seed accounts) — set bcrypt hash on first login
+    // Case 1: No password stored — do not allow arbitrary passwords
     if (!user.passwordHash) {
-      const passwordHash = await hashPasswordBcrypt(password);
-      await db.update(Users).set({ passwordHash }).where(eq(Users.id, user.id)).execute();
-      userCache.set(email, { data: { ...user, passwordHash }, ts: Date.now() });
-      return { user };
+      return { error: 'WRONG_PASSWORD' as const };
     }
 
     // Case 2: Legacy SHA-256 hash — verify then auto-migrate to bcrypt
@@ -86,7 +88,7 @@ export async function verifyUserPassword(email: string, password: string) {
       // Correct password — upgrade hash to bcrypt silently
       const newHash = await hashPasswordBcrypt(password);
       await db.update(Users).set({ passwordHash: newHash }).where(eq(Users.id, user.id)).execute();
-      userCache.set(email, { data: { ...user, passwordHash: newHash }, ts: Date.now() });
+      userCache.set(normalizedEmail, { data: { ...user, passwordHash: newHash }, ts: Date.now() });
       return { user };
     }
 
@@ -94,7 +96,7 @@ export async function verifyUserPassword(email: string, password: string) {
     const isValid = await bcrypt.compare(password, user.passwordHash);
     if (!isValid) return { error: 'WRONG_PASSWORD' as const };
 
-    userCache.set(email, { data: user, ts: Date.now() });
+    userCache.set(normalizedEmail, { data: user, ts: Date.now() });
     return { user };
   } catch (error) {
     console.error("Error verifying password:", error);
@@ -104,13 +106,18 @@ export async function verifyUserPassword(email: string, password: string) {
 
 export async function getUserByEmail(email: string) {
   try {
+    const normalizedEmail = email.trim().toLowerCase();
     // Return cached result if fresh
-    const cached = userCache.get(email);
+    const cached = userCache.get(normalizedEmail);
     if (cached && Date.now() - cached.ts < CACHE_TTL) {
       return cached.data;
     }
-    const [user] = await db.select().from(Users).where(eq(Users.email, email)).execute();
-    if (user) userCache.set(email, { data: user, ts: Date.now() });
+    const [user] = await db
+      .select()
+      .from(Users)
+      .where(sql`lower(${Users.email}) = lower(${normalizedEmail})`)
+      .execute();
+    if (user) userCache.set(normalizedEmail, { data: user, ts: Date.now() });
     return user;
   } catch (error) {
     console.error("Error fetching user by email:", error);

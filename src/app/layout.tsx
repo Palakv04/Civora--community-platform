@@ -53,7 +53,18 @@ function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <Chatbot />
-      <Toaster />
+      <Toaster 
+        position="top-center"
+        containerStyle={{ zIndex: 99999 }}
+        toastOptions={{
+          style: {
+            zIndex: 99999,
+            background: '#0f172a',
+            color: '#f8fafc',
+            border: '1px solid #1e293b',
+          }
+        }}
+      />
     </body>
   )
 }

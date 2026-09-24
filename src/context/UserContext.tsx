@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react"
 import { getUserByEmail, getUserBalance } from "@/utils/db/actions"
@@ -58,44 +58,19 @@ export function UserProvider({ children }: { children: ReactNode }) {
         setIsLoading(false)
         return
       }
-      // Fallback: localStorage (demo accounts set by Header one-click login)
-      const email = localStorage.getItem("userEmail")
-      if (email) {
-        setIsAuthenticated(true)
-        try {
-          const fetchedUser = await getUserByEmail(email)
-          if (fetchedUser) {
-            setUser(fetchedUser)
-            const bal = await getUserBalance(fetchedUser.id)
-            setBalance(bal)
-          }
-        } catch (e) {
-          console.error("Error in UserContext localStorage fallback:", e)
-        }
-        setIsLoading(false)
-        return
-      }
+
+      // No active server session - clear any stale localStorage
+      localStorage.removeItem("userEmail")
+      localStorage.removeItem("userName")
+      localStorage.removeItem("userRole")
       setUser(null)
       setBalance(0)
       setIsAuthenticated(false)
     } catch (e) {
-      // Network error: try localStorage
-      const email = localStorage.getItem("userEmail")
-      if (email) {
-        setIsAuthenticated(true)
-        try {
-          const fetchedUser = await getUserByEmail(email)
-          if (fetchedUser) {
-            setUser(fetchedUser)
-            const bal = await getUserBalance(fetchedUser.id)
-            setBalance(bal)
-          }
-        } catch {}
-      } else {
-        setUser(null)
-        setBalance(0)
-        setIsAuthenticated(false)
-      }
+      console.error("Error verifying user session:", e)
+      setUser(null)
+      setBalance(0)
+      setIsAuthenticated(false)
     } finally {
       setIsLoading(false)
     }
