@@ -5,6 +5,7 @@ import { Users, Reports, Rewards, CollectedWastes, Notifications, Transactions, 
 import { eq, sql, and, desc, ne } from 'drizzle-orm';
 import { createHash, randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
+import { generateVerificationToken, storeVerificationToken } from '@/lib/auth/verification';
 
 // ── In-memory cache to reduce repeated DB round-trips ──
 const userCache = new Map<string, { data: any; ts: number }>();
@@ -49,15 +50,32 @@ export async function createUser(email: string, name: string) {
 }
 
 // ── Real auth: signup with bcrypt password (public signups strictly create citizen accounts) ──
-export async function createUserWithPassword(email: string, name: string, password: string) {
+export async function createUserWithPassword(
+  email: string,
+  name: string,
+  password: string
+): Promise<
+  | { user: typeof Users.$inferSelect; verificationToken: string }
+  | { error: 'EMAIL_EXISTS' | 'UNKNOWN' }
+> {
   try {
     const existing = await getUserByEmail(email);
     if (existing) return { error: 'EMAIL_EXISTS' as const };
 
     const passwordHash = await hashPasswordBcrypt(password);
-    const [user] = await db.insert(Users).values({ email, name, passwordHash, role: 'citizen' }).returning().execute();
-    if (user) userCache.set(email, { data: user, ts: Date.now() });
-    return { user };
+    // New accounts start unverified
+    const [user] = await db
+      .insert(Users)
+      .values({ email, name, passwordHash, role: 'citizen', emailVerified: false })
+      .returning()
+      .execute();
+
+    // Generate and store verification token
+    const { token: verificationToken, hash } = generateVerificationToken();
+    await storeVerificationToken(user.id, hash);
+
+    // Do NOT cache the unverified user (cache only after login)
+    return { user, verificationToken };
   } catch (error) {
     console.error("Error creating user with password:", error);
     return { error: 'UNKNOWN' as const };
@@ -121,6 +139,16 @@ export async function getUserByEmail(email: string) {
     return user;
   } catch (error) {
     console.error("Error fetching user by email:", error);
+    return null;
+  }
+}
+
+export async function getUserById(id: number) {
+  try {
+    const [user] = await db.select().from(Users).where(eq(Users.id, id)).execute();
+    return user ?? null;
+  } catch (error) {
+    console.error("Error fetching user by id:", error);
     return null;
   }
 }

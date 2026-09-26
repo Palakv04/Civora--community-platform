@@ -8,6 +8,13 @@ export const Users = pgTable("users", {
   passwordHash: varchar("password_hash", { length: 255 }),
   role: varchar("role", { length: 20 }).notNull().default("citizen"), // 'citizen' | 'worker' | 'volunteer' | 'admin'
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  // ── Email verification ──────────────────────────────────────────────────────
+  // Default TRUE so all existing accounts remain accessible after the migration.
+  // New sign-ups are inserted with emailVerified = false explicitly.
+  emailVerified: boolean("email_verified").notNull().default(true),
+  verificationTokenHash: varchar("verification_token_hash", { length: 255 }),
+  verificationTokenExpiresAt: timestamp("verification_token_expires_at"),
+  verificationTokenSentAt: timestamp("verification_token_sent_at"),
 });
 
 // Reports table

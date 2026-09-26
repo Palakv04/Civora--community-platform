@@ -24,12 +24,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Login failed' }, { status: 401 })
     }
 
-    const { user } = result
-    // Fetch full user with role
+    // Fetch full user with role and emailVerified status
     const fullUser = await getUserByEmail(email)
 
     if (!fullUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    // ── Email verification gate ────────────────────────────────────────────────
+    // emailVerified defaults to true for all existing users (migration-safe).
+    // Only new sign-ups explicitly start with false.
+    if (fullUser.emailVerified === false) {
+      return NextResponse.json(
+        { error: 'Please verify your email before logging in.', code: 'EMAIL_NOT_VERIFIED' },
+        { status: 403 }
+      )
     }
 
     const actualRole: string = (fullUser as any).role || 'citizen'

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
-import { createUser, createUserWithPassword, verifyUserPassword, getUserRole, getUnreadNotifications, markNotificationAsRead, getUserByEmail, getUserBalance } from "@/utils/db/actions"
+import { createUser, verifyUserPassword, getUserRole, getUnreadNotifications, markNotificationAsRead, getUserByEmail, getUserBalance } from "@/utils/db/actions"
 import { toast } from "react-hot-toast"
 import ThemeToggle from "@/app/ThemeToggle"
 
@@ -37,6 +37,12 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [loginLoading, setLoginLoading] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
+  // signup-success state: show "check your email" panel
+  const [signupSuccess, setSignupSuccess] = useState(false)
+  const [signupEmail, setSignupEmail] = useState('')
+  const [resendLoading, setResendLoading] = useState(false)
+  const [resendCooldown, setResendCooldown] = useState(0)
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
 
   // Verify and sync session from /api/auth/me on mount & auth changes
   useEffect(() => {
@@ -119,6 +125,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoginError(null)
+    setUnverifiedEmail(null)
 
     if (!loginForm.email.trim()) {
       const msg = 'Please enter your email address.'
@@ -165,45 +172,28 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
           name = parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ')
         }
 
-        const result = await createUserWithPassword(email, name, password)
-        if ('error' in result) {
-          const msg = result.error === 'EMAIL_EXISTS'
-            ? 'An account with this email already exists. Try signing in.'
-            : 'Signup failed. Please try again.'
-          setLoginError(msg)
-          toast.error(msg)
-          return
-        }
-
-        // Log in right after signup to set HTTP-only cookie with citizen role
-        const loginRes = await fetch('/api/auth/login', {
+        // Call the dedicated signup API — does NOT log in, sends verification email
+        const signupRes = await fetch('/api/auth/signup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, role: 'citizen' }),
+          body: JSON.stringify({ email, name, password }),
         })
-        const loginData = await loginRes.json()
+        const signupData = await signupRes.json()
 
-        if (!loginRes.ok || loginData.error) {
-          const msg = loginData.error || 'Login after signup failed.'
+        if (!signupRes.ok || signupData.error) {
+          const msg = signupData.error || 'Signup failed. Please try again.'
           setLoginError(msg)
           toast.error(msg)
           return
         }
 
-        const user = loginData.user
-        const role = user.role || 'citizen'
-        localStorage.setItem('userEmail', email)
-        localStorage.setItem('userName', user.name || name)
-        localStorage.setItem('userRole', role)
-        setUserInfo({ email, name: user.name || name, role })
-        setLoggedIn(true)
-        setShowLoginModal(false)
-        setSelectedRole(null)
-        setLoginError(null)
+        // Show "check your email" panel — do NOT log the user in
+        setSignupEmail(email)
+        setSignupSuccess(true)
         setLoginForm({ email: '', password: '', name: '' })
-        toast.success(`Account created! Welcome, ${user.name || name}! 🎉`)
-        window.dispatchEvent(new Event('authChanged'))
-        router.push('/')
+        setLoginError(null)
+        setResendCooldown(300) // 5-min cooldown starts immediately
+        toast.success("Account created! Check your inbox to verify your email. 📧")
       } else {
         // Sign in with role intent verification
         const loginRes = await fetch('/api/auth/login', {
@@ -215,6 +205,9 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
 
         if (!loginRes.ok || loginData.error) {
           const msg = loginData.error || 'Login failed. Please check your credentials.'
+          if (loginData.code === 'EMAIL_NOT_VERIFIED') {
+            setUnverifiedEmail(email)
+          }
           setLoginError(msg)
           toast.error(msg)
           return
@@ -249,6 +242,43 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
       setLoginLoading(false)
     }
   }
+
+  // Countdown timer for resend cooldown
+  useEffect(() => {
+    if (resendCooldown <= 0) return
+    const id = setInterval(() => {
+      setResendCooldown(c => {
+        if (c <= 1) { clearInterval(id); return 0 }
+        return c - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [resendCooldown])
+
+  const handleResendVerification = async (emailToResend: string) => {
+    if (resendLoading || resendCooldown > 0) return
+    setResendLoading(true)
+    try {
+      const res = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailToResend }),
+      })
+      const data = await res.json()
+      if (res.status === 429) {
+        setResendCooldown(data.retryAfterSeconds ?? 300)
+        toast.error(data.error || 'Please wait before resending.')
+      } else {
+        setResendCooldown(300)
+        toast.success("Verification email sent! Check your inbox.")
+      }
+    } catch {
+      toast.error('Failed to resend. Please try again.')
+    } finally {
+      setResendLoading(false)
+    }
+  }
+
 
   const logout = async () => {
     try {
@@ -438,6 +468,9 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
               onClick={() => {
                 setShowLoginModal(false)
                 setSelectedRole(null)
+                setSignupSuccess(false)
+                setSignupEmail('')
+                setUnverifiedEmail(null)
               }}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors"
             >
@@ -534,6 +567,46 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                       </div>
                     </div>
                     <ChevronRight className="h-5 w-5 text-slate-500 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all" />
+                  </button>
+                </div>
+              </div>
+            ) : signupSuccess ? (
+              /* SIGNUP SUCCESS: check your email */
+              <div className="text-center py-2">
+                <div className="flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 mx-auto mb-4">
+                  <Mail className="h-8 w-8 text-emerald-400" />
+                </div>
+                <h2 className="text-xl font-black text-slate-100 mb-2">Check your inbox! 📧</h2>
+                <p className="text-slate-400 text-sm leading-relaxed mb-1">
+                  We&apos;ve sent a verification link to:
+                </p>
+                <p className="text-emerald-400 font-semibold text-sm mb-5 break-all">{signupEmail}</p>
+                <p className="text-slate-500 text-xs leading-relaxed mb-6">
+                  Click the link in the email to verify your account before logging in. Check your spam folder if you don&apos;t see it.
+                </p>
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => handleResendVerification(signupEmail)}
+                    disabled={resendLoading || resendCooldown > 0}
+                    className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all border ${
+                      resendLoading || resendCooldown > 0
+                        ? 'bg-slate-900 border-slate-700 text-slate-500 cursor-not-allowed'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-400'
+                    }`}
+                  >
+                    {resendLoading ? 'Sending…' : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : '↺ Resend verification email'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSignupSuccess(false)
+                      setAuthMode('login')
+                      setLoginError(null)
+                    }}
+                    className="w-full py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+                  >
+                    Go to Sign In
                   </button>
                 </div>
               </div>
@@ -634,10 +707,30 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                 </div>
 
                 {/* Form */}
+                {/* Error banner + unverified email resend */}
                 {loginError && (
-                  <div className="mb-3.5 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2.5 animate-in fade-in">
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
-                    <span>{loginError}</span>
+                  <div className="mb-3.5 animate-in fade-in">
+                    <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2.5">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                      <span>{loginError}</span>
+                    </div>
+                    {unverifiedEmail && (
+                      <div className="mt-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs">
+                        <p className="mb-2">Haven&apos;t received the email? Check spam or resend:</p>
+                        <button
+                          type="button"
+                          onClick={() => handleResendVerification(unverifiedEmail)}
+                          disabled={resendLoading || resendCooldown > 0}
+                          className={`w-full py-2 rounded-lg text-xs font-semibold transition-all ${
+                            resendLoading || resendCooldown > 0
+                              ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                              : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300'
+                          }`}
+                        >
+                          {resendLoading ? 'Sending…' : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : '↺ Resend verification email'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
                 <form onSubmit={handleLogin} className="space-y-3">

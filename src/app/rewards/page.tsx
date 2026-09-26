@@ -8,7 +8,8 @@ import {
   redeemReward, 
   createTransaction, 
   getReportsByUserId,
-  getCollectedWastesByCollector
+  getCollectedWastesByCollector,
+  getUserByEmail
 } from '@/utils/db/actions'
 import { getHighestBadge } from '@/utils/badges'
 import { toast } from 'react-hot-toast'
