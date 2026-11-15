@@ -362,7 +362,7 @@ export default function MarketplacePage() {
               <Store className="h-7 w-7" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-100">Civora Scrap & Recyclables Marketplace</h1>
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-100">CivicPulse Scrap & Recyclables Marketplace</h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
                 B2B & Citizen exchange for bulk scrap, e-waste, metal offcuts, and commercial recyclables.
               </p>

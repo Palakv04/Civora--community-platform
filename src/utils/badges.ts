@@ -16,7 +16,7 @@ export function getUserBadges(reportsCount: number, points: number): Badge[] {
       requirement: '1+ reports filed',
       icon: '🥉',
       color: 'text-amber-600 bg-amber-500/10 border-amber-500/20',
-      description: 'Filed your first civic report on Civora.',
+      description: 'Filed your first civic report on CivicPulse.',
       unlocked: reportsCount >= 1
     },
     {

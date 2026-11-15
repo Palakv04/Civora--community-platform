@@ -129,14 +129,14 @@ Type of Waste: ${r.wasteType}
 Estimated Quantity: ${r.amount}
 Date of Identification: ${new Date(r.createdAt).toLocaleDateString()}
 
-This issue has been assigned the tracking reference ID: ${r.complaintId} under the Civora Civic Monitoring System.
+This issue has been assigned the tracking reference ID: ${r.complaintId} under the CivicPulse Civic Monitoring System.
 
 The presence of this waste poses environmental and public health hazards to the residents of the area. We request you to direct the sanitation department to clear this waste at the earliest.
 
 Thank you.
 
 Sincerely,
-Civora Citizen Portal
+CivicPulse Citizen Portal
 Ref ID: ${r.complaintId}`
   }
 

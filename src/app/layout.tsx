@@ -76,6 +76,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <title>CivicPulse – AI-Powered Civic Management Platform</title>
+        <meta name="description" content="CivicPulse – AI-Powered Civic Management Platform" />
+      </head>
       <ThemeProvider>
         <UserProvider>
           <AppShell>{children}</AppShell>

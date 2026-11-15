@@ -131,7 +131,7 @@ export default function VerifyEmailPage() {
           onMouseEnter={e => (e.currentTarget.style.color = '#94a3b8')}
           onMouseLeave={e => (e.currentTarget.style.color = '#64748b')}
         >
-          <ArrowLeft size={14} /> Back to Civora
+          <ArrowLeft size={14} /> Back to CivicPulse
         </Link>
 
         {/* Logo */}
@@ -143,7 +143,7 @@ export default function VerifyEmailPage() {
             marginBottom: 16, fontSize: 28,
           }}>🌿</div>
           <h1 style={{ margin: 0, color: '#f1f5f9', fontSize: 22, fontWeight: 700 }}>
-            Civora
+            CivicPulse
           </h1>
           <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: 13 }}>
             Email Verification
@@ -265,7 +265,7 @@ export default function VerifyEmailPage() {
             <Link href="/" style={{
               color: '#64748b', textDecoration: 'none', fontSize: 13,
             }}>
-              ← Return to Civora
+              ← Return to CivicPulse
             </Link>
           </div>
         )}

@@ -157,7 +157,7 @@ export default function ReportPage() {
     fetch(dataUrl)
       .then(res => res.blob())
       .then(blob => {
-        const capturedFile = new File([blob], `civora-live-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        const capturedFile = new File([blob], `civicpulse-live-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
         setFile(capturedFile);
         setPreview(dataUrl);
         stopCamera();
@@ -762,7 +762,7 @@ export default function ReportPage() {
                 <div className="space-y-3">
                   <div className="bg-white dark:bg-slate-950/80 p-4 rounded-2xl border border-red-200 dark:border-red-500/20 space-y-2">
                     <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      Civora accepts photos of roads, waste, drainage, water leakage, or streetlights. Photos of pets, meals, selfies, or indoor items cannot be filed.
+                      CivicPulse accepts photos of roads, waste, drainage, water leakage, or streetlights. Photos of pets, meals, selfies, or indoor items cannot be filed.
                     </p>
                     {aiResult?.reason && (
                       <p className="text-xs text-red-600 dark:text-red-400/90 leading-relaxed">

@@ -130,7 +130,7 @@ export default function FloatingWasteChatbot() {
         <div className="w-80 max-w-xs bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
           {/* Header */}
           <div className="flex justify-between items-center p-3 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-t-2xl">
-            <h2 className="text-white font-bold text-base">Civora Assistant 🤖</h2>
+            <h2 className="text-white font-bold text-base">CivicPulse Assistant 🤖</h2>
             <button
               onClick={() => setIsOpen(false)}
               className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors"

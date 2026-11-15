@@ -170,7 +170,7 @@ export default function Home() {
   ];
 
   const videoScenes = [
-    { time: '0:00 - 0:10', title: 'Platform Overview', desc: 'Civora is an AI-powered community action platform designed to help citizens report and resolve civic issues seamlessly.' },
+    { time: '0:00 - 0:10', title: 'Platform Overview', desc: 'CivicPulse is an AI-powered civic management platform designed to help citizens report and resolve civic issues seamlessly.' },
     { time: '0:10 - 0:25', title: 'Report Civic Issue', desc: 'Citizen snaps a photo of road damage or garbage dump with auto GPS pin drop.' },
     { time: '0:25 - 0:40', title: 'AI Classification', desc: 'Google Gemini 2.5 Flash detects issue severity, category, and suggested municipal action in real time.' },
     { time: '0:40 - 0:50', title: 'Live Hotspots & Heatmap', desc: 'Spatial risk mapping aggregates citizen reports onto an interactive city map.' },
@@ -235,14 +235,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── PHASE 1 & 20: SEE CIVORA IN ACTION (90-SECOND VIDEO SHOWCASE) ── */}
+      {/* ── PHASE 1 & 20: SEE CIVICPULSE IN ACTION (90-SECOND VIDEO SHOWCASE) ── */}
       <section className="bg-slate-900/80 border border-slate-800 rounded-[2.5rem] p-6 sm:p-10 shadow-xl backdrop-blur-md">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
               <Play className="h-3 w-3 fill-emerald-600 dark:fill-emerald-400" /> 90-SECOND DEMO WALKTHROUGH
             </div>
-            <h2 className="text-3xl font-black text-slate-100">See Civora in Action</h2>
+            <h2 className="text-3xl font-black text-slate-100">See CivicPulse in Action</h2>
             <p className="text-slate-400 text-sm mt-1">
               Watch how a civic report moves from citizen upload to AI classification, municipal dispatch, and reward.
             </p>
@@ -277,7 +277,7 @@ export default function Home() {
                 style={{ backgroundColor: 'rgba(15, 23, 42, 0.95)', border: '1px solid rgba(52, 211, 153, 0.35)', color: '#34d399' }}
               >
                 <span className="h-2 w-2 rounded-full bg-red-500 animate-ping"></span>
-                CIVORA_DEMO_90S.MP4
+                CIVICPULSE_DEMO_90S.MP4
               </div>
               <span 
                 className="text-xs font-mono px-2.5 py-1 rounded-lg"
@@ -342,13 +342,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── PHASE 1: HOW CIVORA WORKS (5-STEP PIPELINE) ── */}
+      {/* ── PHASE 1: HOW CIVICPULSE WORKS (5-STEP PIPELINE) ── */}
       <section className="bg-slate-900/60 border border-slate-800/80 rounded-[2.5rem] p-6 sm:p-12 backdrop-blur-md">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold mb-3">
             <Sparkles className="h-3.5 w-3.5" /> END-TO-END CIVIC ENGINE
           </div>
-          <h2 className="text-3xl sm:text-4xl font-black text-slate-100">How Civora Works</h2>
+          <h2 className="text-3xl sm:text-4xl font-black text-slate-100">How CivicPulse Works</h2>
           <p className="text-slate-400 text-sm sm:text-base mt-2">
             A seamless, transparent loop bridging citizens, AI classification, city administration, and volunteer champions.
           </p>
@@ -559,7 +559,7 @@ export default function Home() {
             <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Play className="h-5 w-5 fill-emerald-500 text-emerald-500" /> Civora 90-Second Product Demo
+                  <Play className="h-5 w-5 fill-emerald-500 text-emerald-500" /> CivicPulse 90-Second Product Demo
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Recruiter walkthrough script & interactive presentation</p>
               </div>
@@ -673,10 +673,10 @@ export default function Home() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-slate-100 font-black text-lg">
-              <Leaf className="h-6 w-6 text-emerald-400" /> Civora
+              <Leaf className="h-6 w-6 text-emerald-400" /> CivicPulse
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              AI-powered crowdsourced civic technology platform enabling citizens, volunteers, and municipal administration to build cleaner, smarter communities.
+              AI-powered crowdsourced civic management platform enabling citizens, volunteers, and municipal administration to build cleaner, smarter communities.
             </p>
           </div>
           <div>
@@ -691,7 +691,7 @@ export default function Home() {
           <div>
             <h4 className="font-bold text-slate-200 mb-3 text-xs uppercase tracking-wider">AI Capabilities</h4>
             <ul className="space-y-2 text-xs">
-              <li><Link href="/assistant" className="hover:text-emerald-400">Civora AI Assistant</Link></li>
+              <li><Link href="/assistant" className="hover:text-emerald-400">CivicPulse AI Assistant</Link></li>
               <li><Link href="/predictor" className="hover:text-emerald-400">Civic Hotspot Predictor</Link></li>
               <li><Link href="/rewards" className="hover:text-emerald-400">Incentives & XP</Link></li>
               <li><Link href="/leaderboard" className="hover:text-emerald-400">Community Rank</Link></li>
@@ -705,7 +705,7 @@ export default function Home() {
           </div>
         </div>
         <div className="border-t border-slate-800/60 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
-          <p>© {new Date().getFullYear()} Civora Civic Tech Platform. Open Architecture.</p>
+          <p>© {new Date().getFullYear()} CivicPulse – AI-Powered Civic Management Platform. Open Architecture.</p>
           <div className="flex gap-4 text-xs font-mono">
             <span className="text-emerald-400">● Systems Operational</span>
             <span>PostgreSQL · Gemini 2.5 Flash · Leaflet</span>

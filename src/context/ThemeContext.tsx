@@ -19,7 +19,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // On mount: read from localStorage, apply to <html>
   useEffect(() => {
-    const saved = localStorage.getItem("civora-theme") as Theme | null
+    const saved = (localStorage.getItem("civicpulse-theme") || localStorage.getItem("civora-theme")) as Theme | null
     const initial = saved ?? "dark"
     setTheme(initial)
     applyTheme(initial)
@@ -39,7 +39,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const toggleTheme = () => {
     setTheme(prev => {
       const next: Theme = prev === "dark" ? "light" : "dark"
-      localStorage.setItem("civora-theme", next)
+      localStorage.setItem("civicpulse-theme", next)
       applyTheme(next)
       return next
     })

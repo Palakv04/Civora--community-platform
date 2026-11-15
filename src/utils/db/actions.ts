@@ -537,7 +537,7 @@ export async function getAvailableRewards(userId: number) {
         {
           name: "♻️ Eco Badge",
           points: 500,
-          description: "Official Civora Eco Verified Badge",
+          description: "Official CivicPulse Eco Verified Badge",
           collectionInfo: "Digital Eco Verified Badge",
           isAvailable: true,
         },
@@ -928,7 +928,7 @@ export async function setupDemoAccount() {
         {
           name: "♻️ Eco Badge",
           points: 500,
-          description: "Official Civora Eco Verified Badge",
+          description: "Official CivicPulse Eco Verified Badge",
           collectionInfo: "Digital Eco Verified Badge",
           isAvailable: true,
         },
@@ -976,7 +976,7 @@ export async function setupDemoAccount() {
 export async function setupAdminDemoAccount() {
   try {
     const adminEmail = "admin@civora.org";
-    const adminName = "Civora Admin";
+    const adminName = "CivicPulse Admin";
 
     let admin = await getUserByEmail(adminEmail);
     if (!admin) {

@@ -35,7 +35,7 @@ type AssistantResponse = {
 
 const SAMPLE_ISSUES = [
   "There is garbage near my house. What should I do?",
-  "How do I earn points in Civora?",
+  "How do I earn points in CivicPulse?",
   "How do I track my complaint CIV-2026-1024?",
   "Where is the nearest waste recycling bin?",
   "How do I volunteer for community cleanup drives?",
@@ -68,10 +68,10 @@ export default function AssistantPage() {
 
     if (low.includes('garbage near') || low.includes('what should i do') || low.includes('kachra') || low.includes('near my house')) {
       intentType = 'educational'; category = "Report Issue Guidance"
-      educationalAnswer = `### 📢 How to Report Garbage Near You\n\nYou can report it directly through **Civora Report Issue**:\n\n1. Go to **[Report Issue](/report)** from the sidebar.\n2. **Upload a photo** of the garbage dump.\n3. Verify the auto-detected **GPS location**.\n4. Click **"Analyze with AI"** — Gemini 2.5 Flash will classify the severity and suggested municipal action.\n5. Click **"Submit Report"** to generate your unique tracking ID (e.g. **CIV-1024**) and earn **+50 Points**.\n\nAdmins and volunteer cleanup teams in your ward will be notified immediately.`
+      educationalAnswer = `### 📢 How to Report Garbage Near You\n\nYou can report it directly through **CivicPulse Report Issue**:\n\n1. Go to **[Report Issue](/report)** from the sidebar.\n2. **Upload a photo** of the garbage dump.\n3. Verify the auto-detected **GPS location**.\n4. Click **"Analyze with AI"** — Gemini 2.5 Flash will classify the severity and suggested municipal action.\n5. Click **"Submit Report"** to generate your unique tracking ID (e.g. **CIV-1024**) and earn **+50 Points**.\n\nAdmins and volunteer cleanup teams in your ward will be notified immediately.`
     } else if (low.includes('earn points') || low.includes('points') || low.includes('reward') || low.includes('xp') || low.includes('kitne points')) {
-      intentType = 'reward_balance'; category = "Civora Rewards Engine"
-      educationalAnswer = `### 🪙 How You Earn Points in Civora\n\nCivora rewards every verified community action:\n\n- 📢 **Report Verified Civic Issue**: **+50 Points**\n- ♻️ **Complete Waste Collection / Cleanup**: **+100 Points**\n- 🏅 **Complete Monthly Community Challenge**: **+150 Points**\n- 🤝 **Adopt & Complete Volunteer Task**: **+100 Points**\n\n*All points are logged with tamper-proof transaction receipts and can be redeemed for Eco Badges, Tree Plantation drives, and Eco Kits.*`
+      intentType = 'reward_balance'; category = "CivicPulse Rewards Engine"
+      educationalAnswer = `### 🪙 How You Earn Points in CivicPulse\n\nCivicPulse rewards every verified community action:\n\n- 📢 **Report Verified Civic Issue**: **+50 Points**\n- ♻️ **Complete Waste Collection / Cleanup**: **+100 Points**\n- 🏅 **Complete Monthly Community Challenge**: **+150 Points**\n- 🤝 **Adopt & Complete Volunteer Task**: **+100 Points**\n\n*All points are logged with tamper-proof transaction receipts and can be redeemed for Eco Badges, Tree Plantation drives, and Eco Kits.*`
     } else if (low.includes('track') || low.includes('status') || low.includes('complaint') || low.includes('civ-')) {
       intentType = 'track_complaint'; category = "Complaint Lifecycle"
       educationalAnswer = `### 📋 Tracking Your Complaint Lifecycle\n\nYour complaint passes through 5 transparent stages:\n\n1. **✓ Reported** — Stored in PostgreSQL with unique ID and geo-coordinates.\n2. **✓ AI Classified** — Evaluated for severity and municipal department routing.\n3. **✓ Admin Verified** — Municipal supervisor verifies authenticity.\n4. **● In Progress** — Sanitation worker or volunteer assigned to the site.\n5. **○ Resolved** — Cleanup verified with after-photo proof.\n\nView all your active timelines in **[My Complaints](/complaints)**.`

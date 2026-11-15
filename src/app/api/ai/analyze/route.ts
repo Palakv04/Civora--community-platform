@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     const genAI = new GoogleGenerativeAI(apiKey)
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
-    const prompt = `You are a practical, intelligent automated civic issue validator and classifier for municipal administration (Civora).
+    const prompt = `You are a practical, intelligent automated civic issue validator and classifier for municipal administration (CivicPulse – AI-Powered Civic Management Platform).
 
 Your goal is to evaluate if this image provides acceptable evidence of a real-world civic/municipal issue.
 

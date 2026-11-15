@@ -27,11 +27,11 @@ export async function POST(req: NextRequest) {
     const genAI = new GoogleGenerativeAI(apiKey)
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
-    const civicPrompt = `You are Civora AI Assistant, a domain-specific civic technology assistant for Indian cities (Jabalpur, MP). 
+    const civicPrompt = `You are CivicPulse AI Assistant, a domain-specific civic technology assistant for Indian cities (Jabalpur, MP). 
 
 Your role:
 - Help citizens report civic issues (garbage, potholes, drainage, water, lighting)
-- Guide on earning XP/reward points in Civora platform
+- Guide on earning XP/reward points in CivicPulse platform
 - Explain complaint tracking (5 stages: Reported -> AI Classified -> Admin Verified -> In Progress -> Resolved)
 - Help locate nearest dustbins and recycling points
 - Guide on volunteer cleanup tasks

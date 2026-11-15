@@ -315,8 +315,8 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
             <Link href="/" className="flex items-center">
               <Leaf className="h-6 w-6 md:h-8 md:w-8 text-emerald-400 mr-1 md:mr-2" />
               <div className="flex flex-col">
-                <span className="font-bold text-base md:text-lg text-slate-100">Civora</span>
-                <span className="text-[8px] md:text-[10px] text-slate-400 -mt-1">AI Powered Community Action Platform</span>
+                <span className="font-bold text-base md:text-lg text-slate-100">CivicPulse</span>
+                <span className="text-[8px] md:text-[10px] text-slate-400 -mt-1">AI-Powered Civic Management Platform</span>
               </div>
             </Link>
           </div>
@@ -484,7 +484,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                   <div className="bg-gradient-to-br from-emerald-500 to-teal-500 p-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 mb-3">
                     <Leaf className="h-8 w-8 text-white" />
                   </div>
-                  <h2 className="text-2xl font-black text-slate-100">Welcome to Civora</h2>
+                  <h2 className="text-2xl font-black text-slate-100">Welcome to CivicPulse</h2>
                   <p className="text-slate-400 text-xs md:text-sm mt-1 text-center">
                     Select your access role to continue:
                   </p>
@@ -661,7 +661,7 @@ export default function Header({ onMenuClick, totalEarnings }: HeaderProps) {
                       ? 'Enter your assigned volunteer credentials'
                       : authMode === 'login'
                       ? 'Sign in to access your civic action dashboard'
-                      : 'Join Civora to report issues and earn rewards'}
+                      : 'Join CivicPulse to report issues and earn rewards'}
                   </p>
 
                   {/* Citizen Sign In / Sign Up segmented tabs (Only available for Citizens) */}
